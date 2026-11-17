@@ -43,26 +43,24 @@ func (p Params) TotalRate() sdkmath.LegacyDec {
 
 // ValidateBasic performs basic validation on reward parameters.
 func (p Params) ValidateBasic() error {
+	if err := validateFeePoolRate(p.FeePoolRate); err != nil {
+		return err
+	}
+	if err := validateCommunityPoolRate(p.CommunityPoolRate); err != nil {
+		return err
+	}
+	if err := validateReserveRate(p.ReserveRate); err != nil {
+		return err
+	}
+	if err := validateAccount(p.RewardDistributeAccount); err != nil {
+		return fmt.Errorf("reward distribute account: %w", err)
+	}
+	if err := validateAccount(p.ReserveAccount); err != nil {
+		return fmt.Errorf("reserve account: %w", err)
+	}
+
 	if p.ReserveAccount == "" && p.ReserveRate.GT(sdkmath.LegacyZeroDec()) {
 		return fmt.Errorf("reserve account must be set up for reserve compensation")
-	}
-
-	if p.CommunityPoolRate.IsNegative() {
-		return fmt.Errorf(
-			"community pool rate should be positive: %s", p.CommunityPoolRate,
-		)
-	}
-
-	if p.FeePoolRate.IsNegative() {
-		return fmt.Errorf(
-			"fee pool rate should be positive: %s", p.FeePoolRate,
-		)
-	}
-
-	if p.ReserveRate.IsNegative() {
-		return fmt.Errorf(
-			"reserve rate should be positive: %s", p.ReserveRate,
-		)
 	}
 
 	if p.TotalRate().GT(sdkmath.LegacyOneDec()) {
