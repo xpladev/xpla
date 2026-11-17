@@ -25,8 +25,6 @@ import (
 	evmante "github.com/cosmos/evm/ante/evm"
 	evmanteinterfaces "github.com/cosmos/evm/ante/interfaces"
 	evmtypes "github.com/cosmos/evm/x/vm/types"
-
-	volunteerante "github.com/xpladev/xpla/x/volunteer/ante"
 )
 
 // HandlerOptions extend the SDK's AnteHandler options by requiring the IBC
@@ -42,7 +40,6 @@ type HandlerOptions struct {
 	Codec                 codec.BinaryCodec
 	IBCKeeper             *ibckeeper.Keeper
 	EvmKeeper             evmanteinterfaces.EVMKeeper
-	VolunteerKeeper       volunteerante.VolunteerKeeper
 	BypassMinFeeMsgTypes  []string
 	FeeMarketKeeper       evmanteinterfaces.FeeMarketKeeper
 	MaxTxGasWanted        uint64
@@ -73,9 +70,6 @@ func NewAnteHandler(opts HandlerOptions) (sdk.AnteHandler, error) {
 	}
 	if opts.FeeMarketKeeper == nil {
 		return nil, errorsmod.Wrap(errortypes.ErrLogic, "FeeMarket keeper is required for AnteHandler")
-	}
-	if opts.VolunteerKeeper == nil {
-		return nil, errorsmod.Wrap(errortypes.ErrLogic, "staking keeper is required for AnteHandler")
 	}
 	if opts.Codec == nil {
 		return nil, errorsmod.Wrap(errortypes.ErrLogic, "codec is required for AnteHandler")
@@ -141,7 +135,6 @@ func newCosmosAnteHandler(ctx sdk.Context, opts HandlerOptions) sdk.AnteHandler 
 		cosmosante.NewAuthzLimiterDecorator(
 			sdk.MsgTypeURL(&evmtypes.MsgEthereumTx{}),
 		),
-		volunteerante.NewRejectDelegateVolunteerValidatorDecorator(opts.VolunteerKeeper),
 		authante.NewSetUpContextDecorator(), // second decorator. SetUpContext must be called before other decorators
 		wasmkeeper.NewLimitSimulationGasDecorator(opts.WasmConfig.SimulationGasLimit),
 		wasmkeeper.NewCountTXDecorator(opts.TXCounterStoreService),

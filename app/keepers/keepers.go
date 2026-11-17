@@ -574,6 +574,7 @@ func NewAppKeeper(
 	appKeepers.EvmKeeper.WithStaticPrecompiles(
 		precompile.NewAvailableStaticPrecompiles(
 			*appKeepers.StakingKeeper.Keeper,
+			xplastakingkeeper.NewMsgServerImpl(appKeepers.StakingKeeper),
 			appKeepers.DistrKeeper,
 			appKeepers.TransferKeeper,
 			appKeepers.IBCKeeper.ChannelKeeper,

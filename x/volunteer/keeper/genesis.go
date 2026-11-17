@@ -12,7 +12,9 @@ func (k Keeper) InitGenesis(ctx sdk.Context, data types.GenesisState) {
 			panic(err)
 		}
 
-		k.SetVolunteerValidator(ctx, valAddress, *volunteerValidator)
+		if err := k.SetVolunteerValidator(ctx, valAddress, *volunteerValidator); err != nil {
+			panic(err)
+		}
 	}
 }
 
