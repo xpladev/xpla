@@ -1,15 +1,21 @@
 package keeper_test
 
 import (
+	"context"
+	"errors"
 	"testing"
 
 	sdkmath "cosmossdk.io/math"
 	"github.com/stretchr/testify/require"
 
+	"github.com/cosmos/cosmos-sdk/runtime"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	distrtypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
+	minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
 	"github.com/xpladev/xpla/tests/integration/testutil"
+	"github.com/xpladev/xpla/x/volunteer"
 	"github.com/xpladev/xpla/x/volunteer/keeper"
 	"github.com/xpladev/xpla/x/volunteer/types"
 )
@@ -23,6 +29,60 @@ func volunteerFixture(t *testing.T) (testutil.TestInput, sdk.ValAddress) {
 	input.StakingHandler.CreateValidator(valAddr, testutil.Pks[0], sdkmath.NewInt(100), true)
 	require.NoError(t, input.VolunteerKeeper.SetVolunteerValidator(input.Ctx, valAddr, types.NewVolunteerValidator(valAddr, 0)))
 	return input, valAddr
+}
+
+func seedCommission(t *testing.T, input testutil.TestInput, valAddr sdk.ValAddress) {
+	t.Helper()
+	coins := sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 17))
+	rewards := sdk.NewDecCoinsFromCoins(coins...)
+	require.NoError(t, input.BankKeeper.MintCoins(input.Ctx, minttypes.ModuleName, coins))
+	require.NoError(t, input.BankKeeper.SendCoinsFromModuleToModule(input.Ctx, minttypes.ModuleName, distrtypes.ModuleName, coins))
+	require.NoError(t, input.DistrKeeper.SetValidatorAccumulatedCommission(input.Ctx, valAddr,
+		distrtypes.ValidatorAccumulatedCommission{Commission: rewards}))
+	require.NoError(t, input.DistrKeeper.SetValidatorOutstandingRewards(input.Ctx, valAddr,
+		distrtypes.ValidatorOutstandingRewards{Rewards: rewards}))
+}
+
+func TestCommissionUsesWithdrawRecipient(t *testing.T) {
+	for _, balance := range []int64{0, 31} {
+		t.Run(sdkmath.NewInt(balance).String(), func(t *testing.T) {
+			input, valAddr := volunteerFixture(t)
+			operator := sdk.AccAddress(valAddr)
+			recipient := sdk.AccAddress(testutil.Pks[1].Address())
+			if balance != 0 {
+				require.NoError(t, input.InitAccountWithCoins(operator, sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, balance))))
+			}
+			require.NoError(t, input.DistrKeeper.SetWithdrawAddr(input.Ctx, operator, recipient))
+			seedCommission(t, input, valAddr)
+
+			require.NoError(t, input.VolunteerKeeper.VolunteerValidatorCommissionProcess(input.Ctx))
+
+			require.Equal(t, balance, input.BankKeeper.GetBalance(input.Ctx, operator, sdk.DefaultBondDenom).Amount.Int64())
+			require.True(t, input.BankKeeper.GetBalance(input.Ctx, recipient, sdk.DefaultBondDenom).IsZero())
+			pool, err := input.DistrKeeper.FeePool.Get(input.Ctx)
+			require.NoError(t, err)
+			require.Equal(t, sdkmath.LegacyNewDec(17), pool.CommunityPool.AmountOf(sdk.DefaultBondDenom))
+		})
+	}
+}
+
+var errSettlement = errors.New("settlement write failed")
+
+type failingSettlement struct {
+	types.DistributionKeeper
+}
+
+func (failingSettlement) FundCommunityPool(context.Context, sdk.Coins, sdk.AccAddress) error {
+	return errSettlement
+}
+
+func TestCommissionSettlementFailurePropagatesFromBeginBlock(t *testing.T) {
+	input, valAddr := volunteerFixture(t)
+	seedCommission(t, input, valAddr)
+	k := keeper.NewKeeper(runtime.NewKVStoreService(input.App.GetKey(types.StoreKey)), input.App.AppCodec(),
+		input.StakingKeeper, failingSettlement{input.DistrKeeper}, input.VolunteerKeeper.GetAuthority())
+
+	require.ErrorIs(t, volunteer.BeginBlocker(input.Ctx, k), errSettlement)
 }
 
 func TestUnregisterPreservesThirdPartyDelegation(t *testing.T) {

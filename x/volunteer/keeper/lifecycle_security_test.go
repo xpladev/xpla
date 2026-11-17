@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -8,6 +9,7 @@ import (
 	sdkmath "cosmossdk.io/math"
 	"github.com/stretchr/testify/require"
 
+	"github.com/cosmos/cosmos-sdk/runtime"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/x/gov"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
@@ -38,6 +40,33 @@ func TestUnregisterWithoutOperatorDelegationPreservesOthers(t *testing.T) {
 	require.Equal(t, sdkmath.LegacyNewDec(40), delegation.Shares)
 	_, err = input.VolunteerKeeper.GetVolunteerValidator(input.Ctx, valAddr)
 	require.EqualError(t, err, "no volunteer validator found")
+}
+
+func TestCommissionProcessCleansOrphanStatus(t *testing.T) {
+	input := testutil.CreateTestInput(t)
+	valAddr := sdk.ValAddress(testutil.Pks[0].Address())
+	require.NoError(t, input.VolunteerKeeper.SetVolunteerValidator(input.Ctx, valAddr, types.NewVolunteerValidator(valAddr, 0)))
+
+	require.NoError(t, input.VolunteerKeeper.VolunteerValidatorCommissionProcess(input.Ctx))
+
+	_, err := input.VolunteerKeeper.GetVolunteerValidator(input.Ctx, valAddr)
+	require.EqualError(t, err, "no volunteer validator found")
+}
+
+type unavailableCommission struct {
+	types.DistributionKeeper
+}
+
+func (k unavailableCommission) WithdrawValidatorCommission(context.Context, sdk.ValAddress) (sdk.Coins, error) {
+	return nil, errStore
+}
+
+func TestCommissionPropagatesUnexpectedWithdrawalError(t *testing.T) {
+	input, _ := volunteerFixture(t)
+	k := keeper.NewKeeper(runtime.NewKVStoreService(input.App.GetKey(types.StoreKey)), input.App.AppCodec(),
+		input.StakingKeeper, unavailableCommission{input.DistrKeeper}, input.VolunteerKeeper.GetAuthority())
+
+	require.ErrorIs(t, k.VolunteerValidatorCommissionProcess(input.Ctx), errStore)
 }
 
 func TestGovVolunteerMessagesExecuteAtomically(t *testing.T) {
