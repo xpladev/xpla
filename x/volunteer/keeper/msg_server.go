@@ -2,6 +2,7 @@ package keeper
 
 import (
 	"context"
+	"errors"
 
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -31,17 +32,13 @@ func (k msgServer) RegisterVolunteerValidator(goCtx context.Context, req *types.
 		return nil, err
 	}
 
-	if _, err = k.stakingKeeper.GetValidator(ctx, valAddress); err == nil {
-		return nil, stakingtypes.ErrValidatorOwnerExists
-	}
-
-	k.SetVolunteerValidator(ctx, valAddress, types.NewVolunteerValidator(valAddress, 0))
-
 	createValidatorMsg := req.ToCreateValidator()
 	if err := k.CreateValidator(ctx, createValidatorMsg); err != nil {
 		return nil, err
 	}
-
+	if err := k.SetVolunteerValidator(ctx, valAddress, types.NewVolunteerValidator(valAddress, 0)); err != nil {
+		return nil, err
+	}
 	return &types.MsgRegisterVolunteerValidatorResponse{}, nil
 }
 
@@ -61,14 +58,18 @@ func (k msgServer) UnregisterVolunteerValidator(goCtx context.Context, req *type
 		return nil, errorsmod.Wrapf(err, `volunteer validator (%s)`, valAddress.String())
 	}
 
-	if validator, err := k.stakingKeeper.GetValidator(ctx, valAddress); err == nil {
-		_, _, err := k.stakingKeeper.Undelegate(ctx, sdk.AccAddress(valAddress), valAddress, validator.DelegatorShares)
-		if err != nil {
+	delegation, err := k.stakingKeeper.GetDelegation(ctx, sdk.AccAddress(valAddress), valAddress)
+	if err != nil && !errors.Is(err, stakingtypes.ErrNoDelegation) {
+		return nil, err
+	}
+	if err == nil {
+		if _, _, err := k.stakingKeeper.Undelegate(ctx, sdk.AccAddress(valAddress), valAddress, delegation.Shares); err != nil {
 			return nil, err
 		}
-
-		k.DeleteVolunteerValidator(ctx, valAddress)
 	}
 
+	if err := k.DeleteVolunteerValidator(ctx, valAddress); err != nil {
+		return nil, err
+	}
 	return &types.MsgUnregisterVolunteerValidatorResponse{}, nil
 }

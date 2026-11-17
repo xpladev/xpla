@@ -14,6 +14,7 @@ import (
 type StakingKeeper interface {
 	GetValidator(ctx context.Context, addr sdk.ValAddress) (validator stakingtypes.Validator, err error)
 	GetValidatorByConsAddr(ctx context.Context, consAddr sdk.ConsAddress) (validator stakingtypes.Validator, err error)
+	GetDelegation(ctx context.Context, delAddr sdk.AccAddress, valAddr sdk.ValAddress) (stakingtypes.Delegation, error)
 	BondDenom(ctx context.Context) (string, error)
 	SetValidator(ctx context.Context, validator stakingtypes.Validator) error
 	SetValidatorByConsAddr(ctx context.Context, validator stakingtypes.Validator) error
