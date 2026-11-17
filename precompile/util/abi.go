@@ -3,6 +3,7 @@ package util
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"math/big"
 	"reflect"
 
@@ -10,6 +11,7 @@ import (
 
 	sdkmath "cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	cmn "github.com/cosmos/evm/precompiles/common"
 )
 
 const (
@@ -74,35 +76,47 @@ func GetCoin(src interface{}) (sdk.Coin, error) {
 		return sdk.Coin{}, errors.New("invalid coin / struct")
 	}
 
-	denomField := val.FieldByName("Denom")
-	amountField := val.FieldByName("Amount")
-
-	if !denomField.IsValid() || !amountField.IsValid() {
-		return sdk.Coin{}, errors.New("invalid coin / field")
+	var fields [2]reflect.Value
+	for i, name := range []string{"Denom", "Amount"} {
+		field, ok := val.Type().FieldByName(name)
+		if !ok {
+			return sdk.Coin{}, errors.New("invalid coin / field")
+		}
+		value, err := val.FieldByIndexErr(field.Index)
+		if err != nil || !value.CanInterface() {
+			return sdk.Coin{}, errors.New("invalid coin / field")
+		}
+		fields[i] = value
 	}
 
-	denom, ok := denomField.Interface().(string)
+	denom, ok := fields[0].Interface().(string)
 	if !ok {
 		return sdk.Coin{}, errors.New("invalid coin / denom")
 	}
-
-	amount, ok := amountField.Interface().(*big.Int)
-	if !ok {
+	amount, ok := fields[1].Interface().(*big.Int)
+	if !ok || amount == nil {
 		return sdk.Coin{}, errors.New("invalid coin / amount")
 	}
+	if amount.BitLen() > sdkmath.MaxBitLen {
+		return sdk.Coin{}, errors.New("invalid coin / amount exceeds 256 bits")
+	}
 
-	return sdk.NewCoin(denom, sdkmath.NewIntFromBigInt(amount)), nil
+	coins, err := cmn.NewSdkCoinsFromCoins([]cmn.Coin{{Denom: denom, Amount: amount}})
+	if err != nil {
+		return sdk.Coin{}, err
+	}
+	return coins[0], nil
 }
 
 func GetCoins(src interface{}) (sdk.Coins, error) {
 	val := reflect.ValueOf(src)
-	inputType := reflect.TypeOf(src)
 
-	if inputType.Kind() != reflect.Slice && inputType.Kind() != reflect.Array {
+	if val.Kind() != reflect.Slice && val.Kind() != reflect.Array {
 		return nil, errors.New("invalid coins / not array-like input")
 	}
 
-	coins := make([]sdk.Coin, 0, val.Len())
+	coins := make(sdk.Coins, 0, val.Len())
+	denoms := make(map[string]int, val.Len())
 
 	for i := 0; i < val.Len(); i++ {
 		item := val.Index(i)
@@ -111,7 +125,15 @@ func GetCoins(src interface{}) (sdk.Coins, error) {
 		if err != nil {
 			return nil, err
 		}
-
+		if index, exists := denoms[coin.Denom]; exists {
+			amount, err := coins[index].Amount.SafeAdd(coin.Amount)
+			if err != nil {
+				return nil, fmt.Errorf("coin amount overflow for denomination %s: %w", coin.Denom, err)
+			}
+			coins[index].Amount = amount
+			continue
+		}
+		denoms[coin.Denom] = len(coins)
 		coins = append(coins, coin)
 	}
 
