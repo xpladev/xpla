@@ -32,13 +32,13 @@ func (k *recordingBankKeeper) GetSupply(context.Context, string) sdk.Coin {
 	return sdk.Coin{}
 }
 
-func TestViewMethodsRejectMalformedReservedDenomBeforeKeeperCall(t *testing.T) {
+func TestViewMethodsRejectInvalidDenomBeforeKeeperCall(t *testing.T) {
 	t.Run("balance", func(t *testing.T) {
 		keeper := &recordingBankKeeper{}
 		precompile := PrecompiledBank{bk: keeper}
 		method := ABI.Methods[string(Balance)]
 
-		_, err := precompile.balance(sdk.Context{}, &method, []interface{}{common.Address{}, "xerc20:invalid"})
+		_, err := precompile.balance(sdk.Context{}, &method, []interface{}{common.Address{}, "!"})
 
 		require.Error(t, err)
 		require.Zero(t, keeper.balanceCalls)
@@ -49,7 +49,7 @@ func TestViewMethodsRejectMalformedReservedDenomBeforeKeeperCall(t *testing.T) {
 		precompile := PrecompiledBank{bk: keeper}
 		method := ABI.Methods[string(Supply)]
 
-		_, err := precompile.supplyOf(sdk.Context{}, &method, []interface{}{"xcw20:invalid"})
+		_, err := precompile.supplyOf(sdk.Context{}, &method, []interface{}{""})
 
 		require.Error(t, err)
 		require.Zero(t, keeper.supplyCalls)
@@ -136,8 +136,7 @@ func TestSendAppliesMsgSendPolicyBeforeSendCoins(t *testing.T) {
 		require.Zero(t, keeper.sendCalls)
 	})
 
-	xerc20Denom := "xerc20:0xA2dC463DD29be4C8a28dB0C09D89b0AA89Fc9546"
-	for _, denom := range []string{"axpla", xerc20Denom} {
+	for _, denom := range []string{"axpla", "uatom"} {
 		t.Run("blocked recipient "+denom, func(t *testing.T) {
 			keeper := &sendBankKeeper{blocked: true}
 
@@ -146,9 +145,7 @@ func TestSendAppliesMsgSendPolicyBeforeSendCoins(t *testing.T) {
 			require.ErrorIs(t, err, sdkerrors.ErrUnauthorized)
 			require.ErrorContains(t, err, sdk.AccAddress(to.Bytes()).String()+" is not allowed to receive funds")
 			require.Equal(t, 1, keeper.isSendEnabledCalls)
-			if denom == xerc20Denom {
-				require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin(denom, 10)), keeper.enabledCoins)
-			}
+			require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin(denom, 10)), keeper.enabledCoins)
 			require.Equal(t, 1, keeper.blockedAddrCalls)
 			require.Equal(t, sdk.AccAddress(to.Bytes()), keeper.blockedAddr)
 			require.Zero(t, keeper.sendCalls)

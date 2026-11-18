@@ -18,7 +18,6 @@ import (
 
 	"github.com/xpladev/xpla/precompile/wasm"
 	"github.com/xpladev/xpla/tests/integration/testutil"
-	xbanktypes "github.com/xpladev/xpla/x/bank/types"
 )
 
 type balanceGasWasmKeeper struct {
@@ -69,9 +68,6 @@ func TestBalanceEntryPointGasSettlement(t *testing.T) {
 			require.NoError(t, err)
 			result, err := p.Run(evm, contract, true)
 			require.Equal(t, 1, keeper.calls)
-			sharedDB, found := xbanktypes.EVMStateDBFromContext(keeper.ctx)
-			require.True(t, found)
-			require.Same(t, db, sharedDB)
 			// Every native action receives a fresh SDK meter for the current EVM
 			// frame. The enclosing context's prior consumption must not be
 			// subtracted from this action's charge.

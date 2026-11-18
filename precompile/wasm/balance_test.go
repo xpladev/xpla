@@ -64,10 +64,9 @@ func TestBalanceDenoms(t *testing.T) {
 		{"unheld", "uatom", 0, false},
 		{"invalid", "!", 0, true},
 		{"empty", "", 0, true},
-		{"ERC20", "xerc20:" + address.Hex(), 0, true},
-		{"CW20", "xcw20:" + fullAddress.String(), 0, true},
-		{"malformed ERC20", "xerc20:invalid", 0, true},
-		{"malformed CW20", "xcw20:invalid", 0, true},
+		{"former ERC20 prefix", "xerc20:" + address.Hex(), 0, false},
+		{"former CW20 prefix", "xcw20:" + fullAddress.String(), 0, false},
+		{"colon separated denom", "factory:token", 0, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			bank := &balanceBankKeeper{amount: tc.amount}
