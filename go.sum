@@ -655,10 +655,6 @@ github.com/Azure/go-ansiterm v0.0.0-20230124172434-306776ec8161 h1:L/gRVlceqvL25
 github.com/Azure/go-ansiterm v0.0.0-20230124172434-306776ec8161/go.mod h1:xomTg63KZ2rFqZQzSB4Vz2SUXa1BpHTVz9L5PTmPC4E=
 github.com/BurntSushi/toml v0.3.1/go.mod h1:xHWCNGjB5oqiDr8zfno3MHue2Ht5sIBksp03qcyfWMU=
 github.com/BurntSushi/xgb v0.0.0-20160522181843-27f122750802/go.mod h1:IVnqGOEym/WlBOVXweHU+Q+/VP0lqqI8lqeDx9IjBqo=
-github.com/CosmWasm/wasmd v0.60.9 h1:dZQoMIxvFOOHDtrw68SCgUBN4QeFs5V5Wtlv5KkU7Ss=
-github.com/CosmWasm/wasmd v0.60.9/go.mod h1:UO8AZAQHUCyn5HprE2FNavzdNjK3h7K6N2w0UaFX/L4=
-github.com/CosmWasm/wasmvm/v2 v2.3.5 h1:TSScSAzlQV56/ixhjOmZu5kaENBf8ED1r6gEzpDu62s=
-github.com/CosmWasm/wasmvm/v2 v2.3.5/go.mod h1:RzLlMwFRLaTwPM0DdHFA0m/APT5muKjU6t3ZxCrpXJ0=
 github.com/DELIGHT-LABS/evm v0.6.4-xpla h1:GPhG9e+PfenyN5Y18QkVOHanYXGi5unl/XyL6lS7z4I=
 github.com/DELIGHT-LABS/evm v0.6.4-xpla/go.mod h1:QnaJDtxqon2mywiYqxM8VwW8FKeFazi0au0qzVpFAG8=
 github.com/DataDog/datadog-go v3.2.0+incompatible/go.mod h1:LButxg5PwREeZtORoXG3tL4fMGNddJ+vMq1mwgfaqoQ=
@@ -1626,6 +1622,10 @@ github.com/samuel/go-zookeeper v0.0.0-20190923202752-2cc03de413da/go.mod h1:gi+0
 github.com/sasha-s/go-deadlock v0.3.5 h1:tNCOEEDG6tBqrNDOX35j/7hL5FcFViG6awUGROb2NsU=
 github.com/sasha-s/go-deadlock v0.3.5/go.mod h1:bugP6EGbdGYObIlx7pUZtWqlvo8k9H6vCBBsiChJQ5U=
 github.com/sean-/seed v0.0.0-20170313163322-e2103e2c3529/go.mod h1:DxrIzT+xaE7yg65j358z/aeFdxmN0P9QXhEzd20vsDc=
+github.com/sec-cosmos/cosmos-wasmd-priv-dec-1-2026 v0.60.11-rc.4 h1:lkgtlNAllbttU4PDofeIvvuPbDaacs/K6yxqXUXfo1o=
+github.com/sec-cosmos/cosmos-wasmd-priv-dec-1-2026 v0.60.11-rc.4/go.mod h1:d1lYRDRMs2x+CSwtzHKwGuXfnRA3JYBRu0gqQT35srs=
+github.com/sec-cosmos/cosmos-wasmvm-priv-dec-1-2026/v2 v2.3.7-rc.4 h1:4NlnPYzuZZWdHWxcGdsVLz3dIn6cYIw51U75IFlkPAE=
+github.com/sec-cosmos/cosmos-wasmvm-priv-dec-1-2026/v2 v2.3.7-rc.4/go.mod h1:RzLlMwFRLaTwPM0DdHFA0m/APT5muKjU6t3ZxCrpXJ0=
 github.com/shamaton/msgpack/v2 v2.2.0 h1:IP1m01pHwCrMa6ZccP9B3bqxEMKMSmMVAVKk54g3L/Y=
 github.com/shamaton/msgpack/v2 v2.2.0/go.mod h1:6khjYnkx73f7VQU7wjcFS9DFjs+59naVWJv1TB7qdOI=
 github.com/shirou/gopsutil v3.21.11+incompatible h1:+1+c1VGhc88SSonWP6foOcLhvnKlUeu/erjjvaPEYiI=
