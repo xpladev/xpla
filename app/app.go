@@ -336,7 +336,6 @@ func NewXplaApp(
 			Codec:                 appCodec,
 			IBCKeeper:             app.IBCKeeper,
 			EvmKeeper:             app.EvmKeeper,
-			VolunteerKeeper:       app.VolunteerKeeper,
 			FeeMarketKeeper:       app.FeeMarketKeeper,
 			BypassMinFeeMsgTypes:  cast.ToStringSlice(appOpts.Get(xplaappparams.BypassMinFeeMsgTypesKey)),
 			MaxTxGasWanted:        evmMaxGasWanted,

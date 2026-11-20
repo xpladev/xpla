@@ -13,6 +13,7 @@ import (
 	govkeeper "github.com/cosmos/cosmos-sdk/x/gov/keeper"
 	slashingkeeper "github.com/cosmos/cosmos-sdk/x/slashing/keeper"
 	stakingkeeper "github.com/cosmos/cosmos-sdk/x/staking/keeper"
+	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
 	evmaddress "github.com/cosmos/evm/encoding/address"
 	"github.com/cosmos/evm/precompiles/bech32"
@@ -45,6 +46,7 @@ var PrecompiledAddressesXpla = []common.Address{
 // NOTE: this should only be used during initialization of the Keeper.
 func NewAvailableStaticPrecompiles(
 	stakingKeeper stakingkeeper.Keeper,
+	stakingMsgServer stakingtypes.MsgServer,
 	distributionKeeper distributionkeeper.Keeper,
 	transferKeeper ibctransferkeeper.Keeper,
 	channelKeeper *channelkeeper.Keeper,
@@ -75,7 +77,7 @@ func NewAvailableStaticPrecompiles(
 
 	stakingPrecompile := stakingprecompile.NewPrecompile(
 		stakingKeeper,
-		stakingkeeper.NewMsgServerImpl(&stakingKeeper),
+		stakingMsgServer,
 		stakingkeeper.NewQuerier(&stakingKeeper),
 		bk,
 		options.AddressCodec,

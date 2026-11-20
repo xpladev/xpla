@@ -2,7 +2,7 @@ package keeper
 
 import (
 	"context"
-	"fmt"
+	"errors"
 
 	storetypes "cosmossdk.io/store/types"
 
@@ -17,11 +17,13 @@ func (k Keeper) GetVolunteerValidator(ctx context.Context, valAddress sdk.ValAdd
 		return types.VolunteerValidator{}, err
 	}
 	if bz == nil {
-		return types.VolunteerValidator{}, fmt.Errorf("no volunteer validator found")
+		return types.VolunteerValidator{}, errors.New("no volunteer validator found")
 	}
 
 	volunteerValidator := types.VolunteerValidator{}
-	k.cdc.MustUnmarshal(bz, &volunteerValidator)
+	if err := k.cdc.Unmarshal(bz, &volunteerValidator); err != nil {
+		return types.VolunteerValidator{}, err
+	}
 
 	return volunteerValidator, nil
 }
@@ -44,12 +46,14 @@ func (k Keeper) GetVolunteerValidators(ctx context.Context) (volunteerValidators
 	if err != nil {
 		return nil, err
 	}
-	defer iterator.Close()
+	defer func() { err = errors.Join(err, iterator.Close()) }()
 
 	for ; iterator.Valid(); iterator.Next() {
 		bz := iterator.Value()
 		validator := types.VolunteerValidator{}
-		k.cdc.MustUnmarshal(bz, &validator)
+		if err := k.cdc.Unmarshal(bz, &validator); err != nil {
+			return nil, err
+		}
 
 		volunteerValidators[validator.Address] = validator
 	}

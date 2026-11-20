@@ -258,6 +258,7 @@ func NewAppKeeper(
 	// NOTE: stakingKeeper above is passed by reference, so that it will contain these hooks
 	appKeepers.StakingKeeper.SetHooks(
 		stakingtypes.NewMultiStakingHooks(
+			appKeepers.VolunteerKeeper.Hooks(),
 			appKeepers.DistrKeeper.Hooks(),
 			appKeepers.SlashingKeeper.Hooks(),
 		),
@@ -574,6 +575,7 @@ func NewAppKeeper(
 	appKeepers.EvmKeeper.WithStaticPrecompiles(
 		precompile.NewAvailableStaticPrecompiles(
 			*appKeepers.StakingKeeper.Keeper,
+			xplastakingkeeper.NewMsgServerImpl(appKeepers.StakingKeeper),
 			appKeepers.DistrKeeper,
 			appKeepers.TransferKeeper,
 			appKeepers.IBCKeeper.ChannelKeeper,
