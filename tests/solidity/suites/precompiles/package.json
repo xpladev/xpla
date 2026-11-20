@@ -5,7 +5,7 @@
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "get-contracts": "mkdir -p ./contracts/xpla && rsync -avm --include='*/' --exclude='**/ERC20Minter_OpenZeppelinV5.sol' --exclude='**/WEVMOS.sol' --exclude='**/ERC20NoMetadata.sol' --include='*.sol' --exclude='*' ../../../../precompile/ ./contracts/xpla/ && python3 ../../../../scripts/compile_smart_contracts/compile_smart_contracts.py --stage-evm-bank ./contracts/xpla",
+    "get-contracts": "mkdir -p ./contracts/xpla && rsync -avm --include='*/' --exclude='**/ERC20Minter_OpenZeppelinV5.sol' --exclude='**/WEVMOS.sol' --exclude='**/ERC20NoMetadata.sol' --include='*.sol' --exclude='*' ../../../../precompile/ ./contracts/xpla/",
     "clean-contracts": "rm -rf ./contracts/xpla/*",
     "test-ganache": "echo 'Skipping precompiles: this suite requires the Cosmos network'",
     "test-cosmos": "pnpm run get-contracts && hardhat test --network cosmos && pnpm run clean-contracts"

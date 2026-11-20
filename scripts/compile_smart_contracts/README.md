@@ -17,8 +17,6 @@ The generated files are written to:
 
 - `contracts/artifacts/`: Hardhat artifacts for the precompile interfaces. The
   Python script also refreshes checked-in runtime ABI arrays in `precompile/`.
-  Bank is copied from the Go module's pinned EVM dependency for compilation
-  and is not copied back into `precompile/`.
 - `tests/solidity/suites/{precompiles,revert_cases}/artifacts/`: Hardhat test
   artifacts, including each contract's ABI and deployment bytecode.
 - `tests/solidity/suites/{basic,eip1559,exception,opcode}/build/contracts/`:

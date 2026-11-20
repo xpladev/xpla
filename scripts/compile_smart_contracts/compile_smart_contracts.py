@@ -296,31 +296,10 @@ def is_relative_target(path: Path) -> bool:
     return path == RELATIVE_TARGET
 
 
-def stage_evm_bank(repo_path: Path, target_dir: Path) -> None:
-    """Copies the Bank interface from the EVM version selected by go.mod."""
-    download = subprocess.run(
-        ["go", "mod", "download", "-json", "github.com/cosmos/evm"],
-        cwd=repo_path,
-        env={**os.environ, "GOWORK": "off"},
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    evm_dir = Path(json.loads(download.stdout)["Dir"])
-    bank_dir = target_dir / "bank"
-    bank_dir.mkdir(parents=True, exist_ok=True)
-    source = (evm_dir / "precompiles" / "bank" / "IBank.sol").read_bytes()
-    target = bank_dir / "IBank.sol"
-    # Do not inherit read-only Go module cache permissions in generated sources.
-    target.unlink(missing_ok=True)
-    target.write_bytes(source)
-
-
 def compile_files(repo_path: Path):
     """Compiles all Solidity contracts under precompile/ with Hardhat."""
     found_contracts = find_solidity_contracts(repo_path)
     copy_to_contracts_directory(CONTRACTS_TARGET, found_contracts)
-    stage_evm_bank(repo_path, CONTRACTS_TARGET)
     compile_contracts_in_dir(CONTRACTS_TARGET)
     compiled_dir = (
         CONTRACTS_TARGET.parent.parent
@@ -351,13 +330,9 @@ if __name__ == "__main__":
             f"This script must be run from the xpla repo root. Current path: {REPO_PATH}"
         )
 
-    if len(sys.argv) == 3 and sys.argv[1] == "--stage-evm-bank":
-        stage_evm_bank(REPO_PATH, Path(sys.argv[2]))
-        sys.exit(0)
-
     if len(sys.argv) != 2:
         raise ValueError(
-            "Wrong usage. Use --compile, --compile-tests, --clean or --stage-evm-bank DIR.",
+            "Wrong usage. Use --compile, --compile-tests or --clean.",
         )
 
     if sys.argv[1] == "--compile":

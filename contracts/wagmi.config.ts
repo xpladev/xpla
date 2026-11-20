@@ -1,10 +1,9 @@
 /// <reference types="node" />
 /**
  * Wagmi CLI: generates one .ts file per precompile from Hardhat artifacts.
- * Scans source (solidity/precompiles) for targets so config is never empty even before compile.
+ * Scans the staged Solidity sources in solidity/precompiles.
  * Run: pnpm run build:precompiles
  */
-import { execFileSync } from "node:child_process";
 import { readdirSync, statSync, existsSync } from "fs";
 import { join } from "path";
 import { defineConfig } from "@wagmi/cli";
@@ -29,12 +28,6 @@ function* walkPrecompileSources(
     }
   }
 }
-
-execFileSync("python3", [
-  join(root, "../scripts/compile_smart_contracts/compile_smart_contracts.py"),
-  "--stage-evm-bank",
-  PRECOMPILES_SRC,
-], { stdio: "inherit" });
 
 const precompiles = [...walkPrecompileSources(PRECOMPILES_SRC)];
 
