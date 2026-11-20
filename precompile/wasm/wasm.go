@@ -3,7 +3,6 @@ package wasm
 import (
 	"bytes"
 	"errors"
-	"fmt"
 
 	_ "embed"
 
@@ -17,12 +16,10 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	cmn "github.com/cosmos/evm/precompiles/common"
-	"github.com/cosmos/evm/x/vm/statedb"
 
 	pbank "github.com/xpladev/xpla/precompile/bank"
 	pcommon "github.com/xpladev/xpla/precompile/common"
 	"github.com/xpladev/xpla/precompile/util"
-	xbanktypes "github.com/xpladev/xpla/x/bank/types"
 
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
 )
@@ -91,7 +88,6 @@ func (p PrecompiledWasm) RequiredGas(input []byte) uint64 {
 func (p *PrecompiledWasm) Run(evm *vm.EVM, contract *vm.Contract, readonly bool) (bz []byte, err error) {
 	return p.RunNativeAction(evm, contract, func(ctx sdk.Context) ([]byte, error) {
 		ctx, writeCache := ctx.CacheContext()
-		ctx = xbanktypes.WithEVMStateDB(ctx, evm.StateDB.(*statedb.StateDB))
 
 		initialGas := ctx.GasMeter().GasConsumed()
 		bz, err := p.Execute(ctx, evm.StateDB, contract, readonly, contract.Caller())
@@ -433,12 +429,8 @@ func (p PrecompiledWasm) balance(ctx sdk.Context, method *abi.Method, args []int
 	if err != nil {
 		return nil, err
 	}
-	tokenType, _, err := xbanktypes.ParseDenom(denom)
-	if err != nil {
+	if err := sdk.ValidateDenom(denom); err != nil {
 		return nil, err
-	}
-	if tokenType != xbanktypes.Cosmos {
-		return nil, fmt.Errorf("unsupported Wasm bank balance denom %q", denom)
 	}
 	coin := p.bk.GetBalance(ctx, resolvedAddress, denom)
 	return method.Outputs.Pack(coin.Amount.BigInt())

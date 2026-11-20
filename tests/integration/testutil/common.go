@@ -16,6 +16,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	distrkeeper "github.com/cosmos/cosmos-sdk/x/distribution/keeper"
 	distrtypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
@@ -42,7 +43,6 @@ import (
 
 	xplaApp "github.com/xpladev/xpla/app"
 	xplatypes "github.com/xpladev/xpla/types"
-	bankkeeper "github.com/xpladev/xpla/x/bank/keeper"
 	dynamicdeflationtypes "github.com/xpladev/xpla/x/dynamicdeflation/types"
 	rewardkeeper "github.com/xpladev/xpla/x/reward/keeper"
 	rewardtypes "github.com/xpladev/xpla/x/reward/types"
@@ -73,7 +73,7 @@ type TestInput struct {
 	Ctx             sdk.Context
 	Cdc             *codec.LegacyAmino
 	AccountKeeper   authkeeper.AccountKeeper
-	BankKeeper      bankkeeper.Keeper
+	BankKeeper      bankkeeper.BaseKeeper
 	RewardKeeper    rewardkeeper.Keeper
 	StakingKeeper   *stakingkeeper.Keeper
 	SlashingKeeper  slashingkeeper.Keeper

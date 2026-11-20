@@ -9,6 +9,7 @@ import (
 
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 	distributionkeeper "github.com/cosmos/cosmos-sdk/x/distribution/keeper"
 	govkeeper "github.com/cosmos/cosmos-sdk/x/gov/keeper"
 	slashingkeeper "github.com/cosmos/cosmos-sdk/x/slashing/keeper"
@@ -32,7 +33,6 @@ import (
 	pbank "github.com/xpladev/xpla/precompile/bank"
 	pics20 "github.com/xpladev/xpla/precompile/ics20"
 	pwasm "github.com/xpladev/xpla/precompile/wasm"
-	xplabankkeeper "github.com/xpladev/xpla/x/bank/keeper"
 	xplawasmkeeper "github.com/xpladev/xpla/x/wasm/keeper"
 )
 
@@ -54,7 +54,7 @@ func NewAvailableStaticPrecompiles(
 	govKeeper govkeeper.Keeper,
 	slashingKeeper slashingkeeper.Keeper,
 	wasmKeeper *xplawasmkeeper.Keeper,
-	bk xplabankkeeper.Keeper,
+	bk bankkeeper.BaseKeeper,
 	authAk pauth.AccountKeeper,
 	codec codec.Codec,
 	opts ...evmprecompiletypes.Option,

@@ -15,6 +15,7 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
+	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
@@ -22,7 +23,6 @@ import (
 	xplaapp "github.com/xpladev/xpla/app"
 	apphelpers "github.com/xpladev/xpla/app/helpers"
 	xplatypes "github.com/xpladev/xpla/types"
-	xplabankkeeper "github.com/xpladev/xpla/x/bank/keeper"
 )
 
 func TestBankSendCannotBypassEVMModuleBalanceGuardWithSliceAlias(t *testing.T) {
@@ -65,7 +65,7 @@ func TestBankSendCannotBypassEVMModuleBalanceGuardWithSliceAlias(t *testing.T) {
 		sdk.NewCoins(sdk.NewInt64Coin(xplatypes.DefaultDenom, 100)),
 	))
 
-	_, err := xplabankkeeper.NewMsgServerImpl(app.BankKeeper).Send(
+	_, err := bankkeeper.NewMsgServerImpl(app.BankKeeper).Send(
 		ctx,
 		banktypes.NewMsgSend(
 			sender,

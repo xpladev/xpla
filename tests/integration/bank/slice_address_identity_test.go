@@ -18,13 +18,13 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	vmtypes "github.com/cosmos/evm/x/vm/types"
 
 	"github.com/xpladev/xpla/tests/integration/testutil"
 	xplatypes "github.com/xpladev/xpla/types"
-	xbankkeeper "github.com/xpladev/xpla/x/bank/keeper"
 )
 
 func TestBankRecipientCreationPreservesExactEVMIdentity(t *testing.T) {
@@ -35,7 +35,7 @@ func TestBankRecipientCreationPreservesExactEVMIdentity(t *testing.T) {
 			eoa := sdk.AccAddress(bytes.Repeat([]byte{0x33}, 20))
 			long := sdk.AccAddress(append(bytes.Repeat([]byte{0x44}, 12), eoa...))
 			require.NoError(t, input.InitAccountWithCoins(sender, sdk.NewCoins(sdk.NewCoin(sdk.DefaultBondDenom, sdkmath.NewInt(100)))))
-			msgServer := xbankkeeper.NewMsgServerImpl(input.BankKeeper)
+			msgServer := bankkeeper.NewMsgServerImpl(input.BankKeeper)
 
 			createEOA := func() {
 				account := input.AccountKeeper.NewAccountWithAddress(input.Ctx, eoa)
@@ -86,7 +86,7 @@ func TestCollidingLongAccountCannotReenableStaleEVMNonce(t *testing.T) {
 	funds := sdk.NewCoins(sdk.NewCoin(xplatypes.DefaultDenom, sdkmath.NewInt(1_000_000_000_000_000_000)))
 	require.NoError(t, input.InitAccountWithCoins(eoa, funds))
 
-	bankServer := xbankkeeper.NewMsgServerImpl(input.BankKeeper)
+	bankServer := bankkeeper.NewMsgServerImpl(input.BankKeeper)
 	_, err = bankServer.Send(input.Ctx, &banktypes.MsgSend{
 		FromAddress: eoa.String(),
 		ToAddress:   long.String(),
@@ -139,7 +139,7 @@ func TestBankRecipientCannotShadowGovModuleOrBypassEVMGuard(t *testing.T) {
 		sdk.AccAddressKey, ccodec.KeyToValueCodec(sdk.AccAddressKey),
 	)
 	require.NoError(t, legacyAliases.Set(input.Ctx, govAddr, long))
-	msgServer := xbankkeeper.NewMsgServerImpl(input.BankKeeper)
+	msgServer := bankkeeper.NewMsgServerImpl(input.BankKeeper)
 	_, err := msgServer.Send(input.Ctx, &banktypes.MsgSend{
 		FromAddress: sender.String(),
 		ToAddress:   long.String(),
