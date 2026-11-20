@@ -26,7 +26,6 @@ import (
 
 	"github.com/xpladev/xpla/precompile"
 	pauth "github.com/xpladev/xpla/precompile/auth"
-	pbank "github.com/xpladev/xpla/precompile/bank"
 	pwasm "github.com/xpladev/xpla/precompile/wasm"
 	"github.com/xpladev/xpla/tests/integration/testutil"
 	xplatypes "github.com/xpladev/xpla/types"
@@ -36,7 +35,7 @@ const precompileTestGas = uint64(10_000_000)
 
 func TestXplaPrecompileAddresses(t *testing.T) {
 	require.ElementsMatch(t, []common.Address{
-		pbank.Address, pwasm.Address, pauth.Address,
+		pwasm.Address, pauth.Address,
 	}, precompile.PrecompiledAddressesXpla)
 }
 
@@ -60,7 +59,6 @@ func TestProductionBalanceHandlersIgnoreNonEVMAddressEvents(t *testing.T) {
 		{name: "ics20", address: common.HexToAddress(evmtypes.ICS20PrecompileAddress)},
 		{name: "gov", address: common.HexToAddress(evmtypes.GovPrecompileAddress)},
 		{name: "slashing", address: common.HexToAddress(evmtypes.SlashingPrecompileAddress)},
-		{name: "bank", address: pbank.Address},
 		{name: "wasm", address: pwasm.Address},
 	}
 
@@ -236,8 +234,6 @@ func productionBalanceHandlerFactory(
 	case *govprecompile.Precompile:
 		return precompile.BalanceHandlerFactory
 	case *slashingprecompile.Precompile:
-		return precompile.BalanceHandlerFactory
-	case pbank.PrecompiledBank:
 		return precompile.BalanceHandlerFactory
 	case *pwasm.PrecompiledWasm:
 		return precompile.BalanceHandlerFactory

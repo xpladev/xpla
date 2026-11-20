@@ -38,7 +38,6 @@ import (
 	"github.com/cosmos/ibc-go/v10/modules/core/exported"
 	ibctypes "github.com/cosmos/ibc-go/v10/modules/core/types"
 	tendermint "github.com/cosmos/ibc-go/v10/modules/light-clients/07-tendermint"
-	"github.com/ethereum/go-ethereum/common"
 	"github.com/stretchr/testify/require"
 
 	xplaApp "github.com/xpladev/xpla/app"
@@ -153,7 +152,7 @@ func CreateTestInput(t *testing.T) TestInput {
 	evmParams.EvmDenom = xplatypes.DefaultDenom
 	evmParams.ExtendedDenomOptions = &vmtypes.ExtendedDenomOptions{ExtendedDenom: xplatypes.DefaultDenom}
 	evmParams.ActiveStaticPrecompiles = append(evmParams.ActiveStaticPrecompiles,
-		common.HexToAddress("0x0802").Hex(), common.HexToAddress("0x1000000000000000000000000000000000000001").Hex())
+		vmtypes.ICS20PrecompileAddress, vmtypes.BankPrecompileAddress)
 	require.NoError(t, keepers.EvmKeeper.SetParams(ctx, evmParams))
 	// The app's first PreBlock initializes process-wide EVM configuration.
 	require.NoError(t, keepers.EvmKeeper.InitEvmCoinInfo(ctx))

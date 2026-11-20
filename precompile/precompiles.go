@@ -17,6 +17,7 @@ import (
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
 	evmaddress "github.com/cosmos/evm/encoding/address"
+	bankprecompile "github.com/cosmos/evm/precompiles/bank"
 	"github.com/cosmos/evm/precompiles/bech32"
 	distprecompile "github.com/cosmos/evm/precompiles/distribution"
 	govprecompile "github.com/cosmos/evm/precompiles/gov"
@@ -39,7 +40,7 @@ import (
 const bech32PrecompileBaseGas = 6_000
 
 var PrecompiledAddressesXpla = []common.Address{
-	pbank.Address, pwasm.Address, pauth.Address,
+	pwasm.Address, pauth.Address,
 }
 
 // NewAvailableStaticPrecompiles returns the list of all available static precompiled contracts from Cosmos EVM.
@@ -125,6 +126,10 @@ func NewAvailableStaticPrecompiles(
 	precompiles[bech32Precompile.Address()] = bech32Precompile
 	precompiles[p256Precompile.Address()] = p256Precompile
 
+	// XPLA has no ERC-20 token pairs, so the Bank precompile returns no mapped coins.
+	bankPrecompile := bankprecompile.NewPrecompile(bk, MockERC20Keeper{})
+	precompiles[bankPrecompile.Address()] = bankPrecompile
+
 	// Stateful precompiles
 	precompiles[stakingPrecompile.Address()] = stakingPrecompile
 	precompiles[distributionPrecompile.Address()] = distributionPrecompile
@@ -133,7 +138,6 @@ func NewAvailableStaticPrecompiles(
 	precompiles[slashingPrecompile.Address()] = slashingPrecompile
 
 	// xpla precompiles
-	precompiles[pbank.Address] = pbank.NewPrecompiledBank(bk)
 	precompiles[pwasm.Address] = pwasm.NewPrecompiledWasm(xplawasmkeeper.NewMsgServerImpl(wasmKeeper), wasmKeeper, bk)
 	precompiles[pauth.Address] = pauth.NewPrecompiledAuth(authAk, wasmKeeper)
 

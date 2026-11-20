@@ -38,7 +38,7 @@ type PrecompiledWasm struct {
 	abi.ABI
 	wms WasmMsgServer
 	wk  WasmKeeper
-	bk  pbank.BankKeeper
+	bk  cmn.BankKeeper
 }
 
 func init() {
@@ -49,7 +49,7 @@ func init() {
 	}
 }
 
-func NewPrecompiledWasm(wms WasmMsgServer, wk WasmKeeper, bk pbank.BankKeeper) *PrecompiledWasm {
+func NewPrecompiledWasm(wms WasmMsgServer, wk WasmKeeper, bk cmn.BankKeeper) *PrecompiledWasm {
 	p := PrecompiledWasm{
 		Precompile: cmn.Precompile{
 			KvGasConfig:           storetypes.KVGasConfig(),

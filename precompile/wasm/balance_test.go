@@ -11,10 +11,9 @@ import (
 
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	cmn "github.com/cosmos/evm/precompiles/common"
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/stretchr/testify/require"
-
-	pbank "github.com/xpladev/xpla/precompile/bank"
 )
 
 func TestBalanceABI(t *testing.T) {
@@ -38,7 +37,7 @@ func TestBalanceABI(t *testing.T) {
 }
 
 type balanceBankKeeper struct {
-	pbank.BankKeeper
+	cmn.BankKeeper
 	calls   int
 	address sdk.AccAddress
 	denom   string
