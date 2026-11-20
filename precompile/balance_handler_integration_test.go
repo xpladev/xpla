@@ -14,6 +14,7 @@ import (
 	cmn "github.com/cosmos/evm/precompiles/common"
 	distprecompile "github.com/cosmos/evm/precompiles/distribution"
 	govprecompile "github.com/cosmos/evm/precompiles/gov"
+	ics20precompile "github.com/cosmos/evm/precompiles/ics20"
 	slashingprecompile "github.com/cosmos/evm/precompiles/slashing"
 	stakingprecompile "github.com/cosmos/evm/precompiles/staking"
 	"github.com/cosmos/evm/x/vm/statedb"
@@ -26,7 +27,6 @@ import (
 	"github.com/xpladev/xpla/precompile"
 	pauth "github.com/xpladev/xpla/precompile/auth"
 	pbank "github.com/xpladev/xpla/precompile/bank"
-	pics20 "github.com/xpladev/xpla/precompile/ics20"
 	pwasm "github.com/xpladev/xpla/precompile/wasm"
 	"github.com/xpladev/xpla/tests/integration/testutil"
 	xplatypes "github.com/xpladev/xpla/types"
@@ -231,9 +231,7 @@ func productionBalanceHandlerFactory(
 		return precompile.BalanceHandlerFactory
 	case *distprecompile.Precompile:
 		return precompile.BalanceHandlerFactory
-	case pics20.Precompile:
-		return precompile.BalanceHandlerFactory
-	case *pics20.Precompile:
+	case *ics20precompile.Precompile:
 		return precompile.BalanceHandlerFactory
 	case *govprecompile.Precompile:
 		return precompile.BalanceHandlerFactory

@@ -289,7 +289,7 @@ replace (
 	github.com/cosmos/cosmos-sdk => github.com/xpladev/cosmos-sdk v0.53.6-xpla-2
 
 	// xpla features
-	github.com/cosmos/evm => github.com/DELIGHT-LABS/evm v0.6.4-xpla
+	github.com/cosmos/evm => github.com/xpladev/sec-evm v0.6.4-xpla.0.20261120045024-87bd718c19f2
 
 	// xpla features
 	github.com/cosmos/ledger-cosmos-go => github.com/xpladev/ledger-cosmos-go v0.16.0-xpla.1

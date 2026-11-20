@@ -18,7 +18,6 @@ import (
 	cmn "github.com/cosmos/evm/precompiles/common"
 
 	pbank "github.com/xpladev/xpla/precompile/bank"
-	pcommon "github.com/xpladev/xpla/precompile/common"
 	"github.com/xpladev/xpla/precompile/util"
 
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
@@ -89,10 +88,8 @@ func (p *PrecompiledWasm) Run(evm *vm.EVM, contract *vm.Contract, readonly bool)
 	return p.RunNativeAction(evm, contract, func(ctx sdk.Context) ([]byte, error) {
 		ctx, writeCache := ctx.CacheContext()
 
-		initialGas := ctx.GasMeter().GasConsumed()
 		bz, err := p.Execute(ctx, evm.StateDB, contract, readonly, contract.Caller())
 		if err != nil {
-			pcommon.ChargeFailedExecutionGas(contract, ctx.GasMeter().GasConsumed()-initialGas)
 			return bz, err
 		}
 		writeCache()
