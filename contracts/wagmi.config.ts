@@ -41,10 +41,15 @@ export default defineConfig(
   precompiles.map(({ module, contract }) => ({
     out: join("dist", "abi", "precompiles", module, `${contract}.ts`).replace(/\\/g, "/"),
     plugins: [
-      hardhat({
-        ...hardhatBase,
-        include: [join("solidity", "precompiles", module, `${contract}.sol`, "*.json").replace(/\\/g, "/")],
-      }),
+      {
+        // Hardhat 3 does not export package.json for the plugin's v2-era check.
+        // Use its compile and artifact hook without the package check.
+        name: "Hardhat artifacts",
+        contracts: hardhat({
+          ...hardhatBase,
+          include: [join("solidity", "precompiles", module, `${contract}.sol`, "*.json").replace(/\\/g, "/")],
+        }).contracts,
+      },
     ],
   }))
 );

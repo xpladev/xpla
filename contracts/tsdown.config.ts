@@ -17,7 +17,7 @@ export default defineConfig({
       from: [
         "solidity/precompiles/**/*.sol",
       ],
-      to: "dist/precompiles",
+      to: "dist",
       flatten: false,
       verbose: true,
     },
