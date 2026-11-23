@@ -287,7 +287,7 @@ replace (
 	github.com/CosmWasm/wasmvm/v2 => github.com/sec-cosmos/cosmos-wasmvm-priv-dec-1-2026/v2 v2.3.7-rc.4
 
 	// xpla features
-	github.com/cosmos/cosmos-sdk => github.com/DELIGHT-LABS/cosmos-sdk v0.53.6-xpla-2.0.20261120080833-c8015aac1914
+	github.com/cosmos/cosmos-sdk => github.com/DELIGHT-LABS/cosmos-sdk v0.53.8-xpla
 
 	// xpla features
 	github.com/cosmos/evm => github.com/xpladev/sec-evm v0.6.6-rc15-xpla

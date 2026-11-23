@@ -655,10 +655,10 @@ github.com/BurntSushi/toml v0.3.1/go.mod h1:xHWCNGjB5oqiDr8zfno3MHue2Ht5sIBksp03
 github.com/BurntSushi/toml v1.5.0 h1:W5quZX/G/csjUnuI8SUYlsHs9M38FC7znL0lIO+DvMg=
 github.com/BurntSushi/toml v1.5.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
 github.com/BurntSushi/xgb v0.0.0-20160522181843-27f122750802/go.mod h1:IVnqGOEym/WlBOVXweHU+Q+/VP0lqqI8lqeDx9IjBqo=
-github.com/DELIGHT-LABS/cosmos-sdk v0.53.6-xpla-2.0.20261120080833-c8015aac1914 h1:WbR9eZKtC0DFrJfdAWAu5ahuZfee3gq9C/nDfusS6LQ=
-github.com/DELIGHT-LABS/cosmos-sdk v0.53.6-xpla-2.0.20261120080833-c8015aac1914/go.mod h1:+HVyNVQ6oVmvVLjv0gTXeejuMH3EYAYfZtG11JPLLD8=
-github.com/DELIGHT-LABS/interchain-security/v7 v7.0.2-0.20261120091412-0eb897291c94 h1:7olV6VfxJH/W2HhWtrfkyMMUC6G77qmIYJvj+CjvjQ8=
-github.com/DELIGHT-LABS/interchain-security/v7 v7.0.2-0.20261120091412-0eb897291c94/go.mod h1:pcb0SYZVxy1LuY4UK9ceIdQ+kjnosa9tzE3tcCWdIZw=
+github.com/DELIGHT-LABS/cosmos-sdk v0.53.8-xpla h1:CAg9Tg5hJ+zFkO5FMWyY2J4T0Gm9N8kTOc7GSS/bxf4=
+github.com/DELIGHT-LABS/cosmos-sdk v0.53.8-xpla/go.mod h1:+HVyNVQ6oVmvVLjv0gTXeejuMH3EYAYfZtG11JPLLD8=
+github.com/DELIGHT-LABS/interchain-security/v7 v7.0.1-xpla h1:lfAhPdIL1VGqk4hJIPCBY1rDztniZUMm4tXHCg8sHF4=
+github.com/DELIGHT-LABS/interchain-security/v7 v7.0.1-xpla/go.mod h1:pcb0SYZVxy1LuY4UK9ceIdQ+kjnosa9tzE3tcCWdIZw=
 github.com/DataDog/datadog-go v3.2.0+incompatible/go.mod h1:LButxg5PwREeZtORoXG3tL4fMGNddJ+vMq1mwgfaqoQ=
 github.com/DataDog/datadog-go v4.8.3+incompatible h1:fNGaYSuObuQb5nzeTQqowRAd9bpDIRRV4/gUtIBjh8Q=
 github.com/DataDog/datadog-go v4.8.3+incompatible/go.mod h1:LButxg5PwREeZtORoXG3tL4fMGNddJ+vMq1mwgfaqoQ=

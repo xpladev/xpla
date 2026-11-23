@@ -274,10 +274,9 @@ replace (
 	github.com/CosmWasm/wasmd => github.com/sec-cosmos/cosmos-wasmd-priv-dec-1-2026 v0.60.11-rc.4
 	github.com/CosmWasm/wasmvm/v2 => github.com/sec-cosmos/cosmos-wasmvm-priv-dec-1-2026/v2 v2.3.7-rc.4
 
-	// Interchaintest
-	github.com/cosmos/cosmos-sdk => github.com/DELIGHT-LABS/cosmos-sdk v0.53.6-xpla-2.0.20261120080833-c8015aac1914
+	github.com/cosmos/cosmos-sdk => github.com/DELIGHT-LABS/cosmos-sdk v0.53.8-xpla
 	github.com/cosmos/evm => github.com/xpladev/sec-evm v0.6.6-rc15-xpla
-	github.com/cosmos/interchain-security/v7 => github.com/DELIGHT-LABS/interchain-security/v7 v7.0.2-0.20261120091412-0eb897291c94
+	github.com/cosmos/interchain-security/v7 => github.com/DELIGHT-LABS/interchain-security/v7 v7.0.1-xpla
 
 	github.com/ethereum/go-ethereum => github.com/xpladev/go-ethereum v1.16.2-xpla-evm
 	github.com/gogo/protobuf => github.com/regen-network/protobuf v1.3.3-alpha.regen.1
