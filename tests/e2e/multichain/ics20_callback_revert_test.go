@@ -136,7 +136,7 @@ func TestICS20CallbackRevertDoesNotEscapeEVMFrame(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, commitmentsBefore.Commitments)
 
-	auth.GasLimit = 20_000_000
+	auth.GasLimit = 16_000_000
 	auth.Value = amount
 	attack, err := contract.Transact(auth, "attack", calldata)
 	require.NoError(t, err)
