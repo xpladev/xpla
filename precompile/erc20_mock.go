@@ -1,6 +1,8 @@
 package precompile
 
 import (
+	"errors"
+
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	ethcommon "github.com/ethereum/go-ethereum/common"
@@ -11,14 +13,13 @@ import (
 )
 
 // MockERC20Keeper is a no-op ERC20Keeper for chains that do not use the ERC20 module.
-// It implements common.ERC20Keeper so that ics20 precompile can be constructed;
-// ICS20 transfer will always use regular transfer (no ERC20 conversion).
+// ICS20 uses regular transfers and Bank has no token pairs to query.
 type MockERC20Keeper struct{}
 
 var _ common.ERC20Keeper = (*MockERC20Keeper)(nil)
 
 func (MockERC20Keeper) GetCoinAddress(ctx sdk.Context, denom string) (ethcommon.Address, error) {
-	return ethcommon.Address{}, nil
+	return ethcommon.Address{}, errors.New("no ERC-20 token pair")
 }
 
 func (MockERC20Keeper) GetERC20Map(ctx sdk.Context, erc20 ethcommon.Address) []byte {

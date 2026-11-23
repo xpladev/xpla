@@ -14,6 +14,7 @@ import (
 	cmn "github.com/cosmos/evm/precompiles/common"
 	distprecompile "github.com/cosmos/evm/precompiles/distribution"
 	govprecompile "github.com/cosmos/evm/precompiles/gov"
+	ics20precompile "github.com/cosmos/evm/precompiles/ics20"
 	slashingprecompile "github.com/cosmos/evm/precompiles/slashing"
 	stakingprecompile "github.com/cosmos/evm/precompiles/staking"
 	"github.com/cosmos/evm/x/vm/statedb"
@@ -25,8 +26,6 @@ import (
 
 	"github.com/xpladev/xpla/precompile"
 	pauth "github.com/xpladev/xpla/precompile/auth"
-	pbank "github.com/xpladev/xpla/precompile/bank"
-	pics20 "github.com/xpladev/xpla/precompile/ics20"
 	pwasm "github.com/xpladev/xpla/precompile/wasm"
 	"github.com/xpladev/xpla/tests/integration/testutil"
 	xplatypes "github.com/xpladev/xpla/types"
@@ -36,7 +35,7 @@ const precompileTestGas = uint64(10_000_000)
 
 func TestXplaPrecompileAddresses(t *testing.T) {
 	require.ElementsMatch(t, []common.Address{
-		pbank.Address, pwasm.Address, pauth.Address,
+		pwasm.Address, pauth.Address,
 	}, precompile.PrecompiledAddressesXpla)
 }
 
@@ -60,7 +59,6 @@ func TestProductionBalanceHandlersIgnoreNonEVMAddressEvents(t *testing.T) {
 		{name: "ics20", address: common.HexToAddress(evmtypes.ICS20PrecompileAddress)},
 		{name: "gov", address: common.HexToAddress(evmtypes.GovPrecompileAddress)},
 		{name: "slashing", address: common.HexToAddress(evmtypes.SlashingPrecompileAddress)},
-		{name: "bank", address: pbank.Address},
 		{name: "wasm", address: pwasm.Address},
 	}
 
@@ -231,15 +229,11 @@ func productionBalanceHandlerFactory(
 		return precompile.BalanceHandlerFactory
 	case *distprecompile.Precompile:
 		return precompile.BalanceHandlerFactory
-	case pics20.Precompile:
-		return precompile.BalanceHandlerFactory
-	case *pics20.Precompile:
+	case *ics20precompile.Precompile:
 		return precompile.BalanceHandlerFactory
 	case *govprecompile.Precompile:
 		return precompile.BalanceHandlerFactory
 	case *slashingprecompile.Precompile:
-		return precompile.BalanceHandlerFactory
-	case pbank.PrecompiledBank:
 		return precompile.BalanceHandlerFactory
 	case *pwasm.PrecompiledWasm:
 		return precompile.BalanceHandlerFactory

@@ -84,7 +84,7 @@ class Contract:
 
 
 def find_solidity_contracts(repo_path: Path) -> List[Contract]:
-    """Finds all Solidity files under repo_path/precompile. ABI is written back as {ContractName}.json in each folder."""
+    """Finds local Solidity sources and their runtime ABI destinations."""
     scan_root = repo_path / PRECOMPILE_DIR
     if not scan_root.is_dir():
         raise ValueError(
@@ -107,7 +107,6 @@ def find_solidity_contracts(repo_path: Path) -> List[Contract]:
             if re.search(r"(?!\.dbg)\.sol$", file):
                 filename = os.path.splitext(file)[0]
                 root_path = Path(root)
-                # Always write compiled ABI back as {ContractName}.json (e.g. IAuth.json, IBank.json)
                 compiled_json_path = root_path / f"{filename}.json"
 
                 solidity_files.append(

@@ -1,32 +1,21 @@
 import hre from 'hardhat';
 import {expect} from 'chai';
+import bankAbi from 'cosmos-evm-contracts/abi/precompiles/bank/IBank.json' with { type: 'json' };
+import { BANK_PRECOMPILE_ADDRESS } from '../common.js';
 
 const { ethers } = await hre.network.connect();
 
 describe('Bank', function () {
-    it('query account balances', async function () {
-        const bank = await ethers.getContractAt(
-            'IBank',
-            '0x1000000000000000000000000000000000000001'
-        );
+    it('omits native balances without an ERC-20 pair', async function () {
+        const bank = await ethers.getContractAt(bankAbi, BANK_PRECOMPILE_ADDRESS);
         const [signer] = await ethers.getSigners();
-        const balance = await bank
-            .getFunction('balance')
-            .staticCall(signer.address, 'axpla');
-        console.log('Balance:', balance);
-        expect(balance).to.be.a('bigint');
-        expect(balance).to.be.greaterThan(0);
+        expect(await ethers.provider.getBalance(signer.address)).to.be.greaterThan(0n);
+        expect(await bank.balances(signer.address)).to.have.lengthOf(0);
     });
 
-    it('query total supply', async function () {
-        const bank = await ethers.getContractAt(
-            'IBank',
-            '0x1000000000000000000000000000000000000001'
-        );
-
-        const supply = await bank.getFunction('supplyOf').staticCall('axpla');
-        console.log('Total supply:', supply);
-        expect(supply).to.be.a('bigint');
-        expect(supply).to.be.greaterThan(0);
+    it('reports no supply for unregistered ERC-20 tokens', async function () {
+        const bank = await ethers.getContractAt(bankAbi, BANK_PRECOMPILE_ADDRESS);
+        expect(await bank.totalSupply()).to.have.lengthOf(0);
+        expect(await bank.supplyOf(ethers.ZeroAddress)).to.equal(0n);
     });
 });
