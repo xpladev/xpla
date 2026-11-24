@@ -458,7 +458,7 @@ func (app *XplaApp) ModuleAccountAddrs() map[string]bool {
 func (app *XplaApp) BlockedModuleAccountAddrs(modAccAddrs map[string]bool) map[string]bool {
 	// initialize precompile addresses to block
 	blockedPrecompilesHex := evmtypes.AvailableStaticPrecompiles
-	for _, addr := range vm.PrecompiledAddressesPrague {
+	for _, addr := range vm.PrecompiledAddressesOsaka {
 		blockedPrecompilesHex = append(blockedPrecompilesHex, addr.Hex())
 	}
 	for _, addr := range xplaprecompile.PrecompiledAddressesXpla {

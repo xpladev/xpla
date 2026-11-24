@@ -387,9 +387,6 @@ func NewAppKeeper(
 		govModAddress,
 	)
 
-	// Must be called on PFMRouter AFTER TransferKeeper initialized
-	appKeepers.PFMRouterKeeper.SetTransferKeeper(appKeepers.TransferKeeper)
-
 	// wasm start
 	// Stargate Queries
 	accepted := wasmkeeper.AcceptedQueries{
@@ -480,6 +477,8 @@ func NewAppKeeper(
 	)
 	transferStack = ratelimit.NewIBCMiddleware(appKeepers.RatelimitKeeper, transferStack)
 	appKeepers.TransferKeeper.WithICS4Wrapper(cbStack)
+	// PFM stores a copy of the transfer keeper, so set it after installing the wrapper.
+	appKeepers.PFMRouterKeeper.SetTransferKeeper(appKeepers.TransferKeeper)
 
 	// Create ICAHost Stack
 	var icaHostStack porttypes.IBCModule = icahost.NewIBCModule(appKeepers.ICAHostKeeper)

@@ -2,7 +2,6 @@ package precompile
 
 import (
 	"fmt"
-	"maps"
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core/vm"
@@ -22,7 +21,6 @@ import (
 	distprecompile "github.com/cosmos/evm/precompiles/distribution"
 	govprecompile "github.com/cosmos/evm/precompiles/gov"
 	ics20precompile "github.com/cosmos/evm/precompiles/ics20"
-	"github.com/cosmos/evm/precompiles/p256"
 	slashingprecompile "github.com/cosmos/evm/precompiles/slashing"
 	stakingprecompile "github.com/cosmos/evm/precompiles/staking"
 	evmprecompiletypes "github.com/cosmos/evm/precompiles/types"
@@ -65,11 +63,7 @@ func NewAvailableStaticPrecompiles(
 		opt(&options)
 	}
 
-	// Clone the mapping from the latest EVM fork.
-	precompiles := maps.Clone(vm.PrecompiledContractsPrague)
-
-	// secp256r1 precompile as per EIP-7212
-	p256Precompile := &p256.Precompile{}
+	precompiles := evmprecompiletypes.NewStaticPrecompiles().WithOsakaPrecompiles()
 
 	bech32Precompile, err := bech32.NewPrecompile(bech32PrecompileBaseGas)
 	if err != nil {
@@ -124,7 +118,6 @@ func NewAvailableStaticPrecompiles(
 
 	// Stateless precompiles
 	precompiles[bech32Precompile.Address()] = bech32Precompile
-	precompiles[p256Precompile.Address()] = p256Precompile
 
 	// XPLA has no ERC-20 token pairs, so the Bank precompile returns no mapped coins.
 	bankPrecompile := bankprecompile.NewPrecompile(bk, MockERC20Keeper{})
