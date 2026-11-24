@@ -286,11 +286,13 @@ replace (
 	github.com/CosmWasm/wasmd => github.com/sec-cosmos/cosmos-wasmd-priv-dec-1-2026 v0.60.11-rc.4
 	github.com/CosmWasm/wasmvm/v2 => github.com/sec-cosmos/cosmos-wasmvm-priv-dec-1-2026/v2 v2.3.7-rc.4
 
-	// xpla features
-	github.com/cosmos/cosmos-sdk => github.com/DELIGHT-LABS/cosmos-sdk v0.53.8-xpla
+	github.com/cometbft/cometbft => github.com/sec-cosmos/cosmos-cometbft-priv-dec-1-2026 v0.38.27-rc2
 
 	// xpla features
-	github.com/cosmos/evm => github.com/xpladev/sec-evm v0.6.6-rc15-xpla
+	github.com/cosmos/cosmos-sdk => github.com/xpladev/sec-cosmos-sdk v0.53.9-rc1-xpla
+
+	// xpla features
+	github.com/cosmos/evm => github.com/xpladev/sec-evm v0.6.6-rc19-xpla
 
 	// xpla features
 	github.com/cosmos/ledger-cosmos-go => github.com/xpladev/ledger-cosmos-go v0.16.0-xpla.1

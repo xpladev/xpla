@@ -274,8 +274,9 @@ replace (
 	github.com/CosmWasm/wasmd => github.com/sec-cosmos/cosmos-wasmd-priv-dec-1-2026 v0.60.11-rc.4
 	github.com/CosmWasm/wasmvm/v2 => github.com/sec-cosmos/cosmos-wasmvm-priv-dec-1-2026/v2 v2.3.7-rc.4
 
-	github.com/cosmos/cosmos-sdk => github.com/DELIGHT-LABS/cosmos-sdk v0.53.8-xpla
-	github.com/cosmos/evm => github.com/xpladev/sec-evm v0.6.6-rc15-xpla
+	github.com/cometbft/cometbft => github.com/sec-cosmos/cosmos-cometbft-priv-dec-1-2026 v0.38.27-rc2
+	github.com/cosmos/cosmos-sdk => github.com/xpladev/sec-cosmos-sdk v0.53.9-rc1-xpla
+	github.com/cosmos/evm => github.com/xpladev/sec-evm v0.6.6-rc19-xpla
 	github.com/cosmos/interchain-security/v7 => github.com/DELIGHT-LABS/interchain-security/v7 v7.0.1-xpla
 
 	github.com/ethereum/go-ethereum => github.com/xpladev/go-ethereum v1.16.2-xpla-evm
