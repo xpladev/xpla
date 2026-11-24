@@ -1712,8 +1712,8 @@ github.com/xpladev/go-ethereum v1.16.2-xpla-evm h1:kelMWZ91b/rfeMnIkk57w4rPSPm9w
 github.com/xpladev/go-ethereum v1.16.2-xpla-evm/go.mod h1:X5CIOyo8SuK1Q5GnaEizQVLHT/DfsiGWuNeVdQcEMNA=
 github.com/xpladev/sec-cosmos-sdk v0.53.9-rc1-xpla h1:az3cstN83EaZ3xKo3XchtOelABZocj5x3pH+cSN6lTE=
 github.com/xpladev/sec-cosmos-sdk v0.53.9-rc1-xpla/go.mod h1:+HVyNVQ6oVmvVLjv0gTXeejuMH3EYAYfZtG11JPLLD8=
-github.com/xpladev/sec-evm v0.6.6-rc19-xpla h1:zGdTO6Bbmwez9FQdjZuynVIvJyXj19doGAxngDVuTlw=
-github.com/xpladev/sec-evm v0.6.6-rc19-xpla/go.mod h1:F0EQ5QBNriT63CfudZTtIMrXy0N4ixmHo7jc60sa6Tw=
+github.com/xpladev/sec-evm v0.6.6-rc19-xpla.1 h1:PRw+k0c22P8pE9+1m0afZiEDtKI1T49b7Fs1JeM+FMc=
+github.com/xpladev/sec-evm v0.6.6-rc19-xpla.1/go.mod h1:F0EQ5QBNriT63CfudZTtIMrXy0N4ixmHo7jc60sa6Tw=
 github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1 h1:gEOO8jv9F4OT7lGCjxCBTO/36wtF6j2nSip77qHd4x4=
 github.com/xrash/smetrics v0.0.0-20240521201337-686a1a2994c1/go.mod h1:Ohn+xnUBiLI6FVj/9LpzZWtj1/D6lUovWYBkxHVV3aM=
 github.com/yuin/goldmark v1.1.25/go.mod h1:3hX8gzYuyVAZsxl0MRgGTJEmQBFcNTphYh9decYSb74=
