@@ -5,7 +5,7 @@ go 1.26.11
 require (
 	cosmossdk.io/math v1.5.3
 	github.com/btcsuite/btcd/btcutil v1.1.6
-	github.com/cosmos/cosmos-sdk v0.53.6
+	github.com/cosmos/cosmos-sdk v0.53.9
 	github.com/cosmos/evm v0.6.3
 	github.com/cosmos/ibc-go/v10 v10.5.0
 	github.com/cosmos/interchaintest/v10 v10.0.1
@@ -42,8 +42,8 @@ require (
 	github.com/99designs/go-keychain v0.0.0-20191008050251-8e49817e8af4 // indirect
 	github.com/99designs/keyring v1.2.2 // indirect
 	github.com/BurntSushi/toml v1.5.0 // indirect
-	github.com/CosmWasm/wasmd v0.60.9 // indirect
-	github.com/CosmWasm/wasmvm/v2 v2.3.7-rc.4 // indirect
+	github.com/CosmWasm/wasmd v0.60.11 // indirect
+	github.com/CosmWasm/wasmvm/v2 v2.3.7 // indirect
 	github.com/DataDog/datadog-go v4.8.3+incompatible // indirect
 	github.com/DataDog/zstd v1.5.7 // indirect
 	github.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp v1.34.0 // indirect
@@ -74,7 +74,7 @@ require (
 	github.com/cockroachdb/pebble v1.1.5 // indirect
 	github.com/cockroachdb/redact v1.1.6 // indirect
 	github.com/cockroachdb/tokenbucket v0.0.0-20250429170803-42689b6311bb // indirect
-	github.com/cometbft/cometbft v0.38.26 // indirect
+	github.com/cometbft/cometbft v0.38.27 // indirect
 	github.com/cometbft/cometbft-db v1.0.4 // indirect
 	github.com/consensys/gnark-crypto v0.18.0 // indirect
 	github.com/cosmos/btcutil v1.0.5 // indirect
@@ -135,7 +135,7 @@ require (
 	github.com/googleapis/gax-go/v2 v2.22.0 // indirect
 	github.com/gorilla/handlers v1.5.2 // indirect
 	github.com/gorilla/mux v1.8.1 // indirect
-	github.com/gorilla/websocket v1.5.3 // indirect
+	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4 // indirect
 	github.com/grpc-ecosystem/go-grpc-middleware v1.4.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway v1.16.0 // indirect
 	github.com/gsterjov/go-libsecret v0.0.0-20161001094733-a6f4afe4910c // indirect
@@ -271,12 +271,8 @@ replace (
 	// Fix schnorrkel compatibility issues
 	github.com/ChainSafe/go-schnorrkel => github.com/ChainSafe/go-schnorrkel v0.0.0-20200405005733-88cbf1b4c40d
 	github.com/ChainSafe/go-schnorrkel/1 => github.com/ChainSafe/go-schnorrkel v1.0.0
-	github.com/CosmWasm/wasmd => github.com/sec-cosmos/cosmos-wasmd-priv-dec-1-2026 v0.60.11-rc.4
-	github.com/CosmWasm/wasmvm/v2 => github.com/sec-cosmos/cosmos-wasmvm-priv-dec-1-2026/v2 v2.3.7-rc.4
-
-	github.com/cometbft/cometbft => github.com/sec-cosmos/cosmos-cometbft-priv-dec-1-2026 v0.38.27-rc2
-	github.com/cosmos/cosmos-sdk => github.com/xpladev/sec-cosmos-sdk v0.53.9-rc1-xpla
-	github.com/cosmos/evm => github.com/xpladev/sec-evm v0.6.6-rc19-xpla.1
+	github.com/cosmos/cosmos-sdk => github.com/DELIGHT-LABS/cosmos-sdk v0.53.9-xpla
+	github.com/cosmos/evm => github.com/DELIGHT-LABS/evm v0.6.6-xpla
 	github.com/cosmos/interchain-security/v7 => github.com/DELIGHT-LABS/interchain-security/v7 v7.0.1-xpla
 
 	github.com/ethereum/go-ethereum => github.com/xpladev/go-ethereum v1.16.2-xpla-evm

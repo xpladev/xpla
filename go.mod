@@ -16,14 +16,14 @@ require (
 	cosmossdk.io/x/feegrant v0.2.0
 	cosmossdk.io/x/tx v0.14.0
 	cosmossdk.io/x/upgrade v0.2.0
-	github.com/CosmWasm/wasmd v0.60.9
-	github.com/CosmWasm/wasmvm/v2 v2.3.7-rc.4
+	github.com/CosmWasm/wasmd v0.60.11
+	github.com/CosmWasm/wasmvm/v2 v2.3.7
 	github.com/btcsuite/btcd v0.24.2
 	github.com/btcsuite/btcd/btcutil v1.1.6
-	github.com/cometbft/cometbft v0.38.26
+	github.com/cometbft/cometbft v0.38.27
 	github.com/cosmos/cosmos-db v1.1.3
 	github.com/cosmos/cosmos-proto v1.0.0-beta.5
-	github.com/cosmos/cosmos-sdk v0.53.6
+	github.com/cosmos/cosmos-sdk v0.53.9
 	github.com/cosmos/evm v0.6.3
 	github.com/cosmos/gogoproto v1.7.2
 	github.com/cosmos/ibc-apps/middleware/packet-forward-middleware/v10 v10.1.0
@@ -158,7 +158,7 @@ require (
 	github.com/googleapis/gax-go/v2 v2.22.0 // indirect
 	github.com/gorilla/handlers v1.5.2 // indirect
 	github.com/gorilla/mux v1.8.1 // indirect
-	github.com/gorilla/websocket v1.5.3 // indirect
+	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4 // indirect
 	github.com/grpc-ecosystem/go-grpc-middleware v1.4.0 // indirect
 	github.com/gsterjov/go-libsecret v0.0.0-20161001094733-a6f4afe4910c // indirect
 	github.com/hashicorp/go-cleanhttp v0.5.2 // indirect
@@ -283,16 +283,11 @@ replace (
 	// use cosmos fork of keyring
 	github.com/99designs/keyring => github.com/cosmos/keyring v1.2.0
 
-	github.com/CosmWasm/wasmd => github.com/sec-cosmos/cosmos-wasmd-priv-dec-1-2026 v0.60.11-rc.4
-	github.com/CosmWasm/wasmvm/v2 => github.com/sec-cosmos/cosmos-wasmvm-priv-dec-1-2026/v2 v2.3.7-rc.4
-
-	github.com/cometbft/cometbft => github.com/sec-cosmos/cosmos-cometbft-priv-dec-1-2026 v0.38.27-rc2
+	// xpla features
+	github.com/cosmos/cosmos-sdk => github.com/DELIGHT-LABS/cosmos-sdk v0.53.9-xpla
 
 	// xpla features
-	github.com/cosmos/cosmos-sdk => github.com/xpladev/sec-cosmos-sdk v0.53.9-rc1-xpla
-
-	// xpla features
-	github.com/cosmos/evm => github.com/xpladev/sec-evm v0.6.6-rc19-xpla.1
+	github.com/cosmos/evm => github.com/DELIGHT-LABS/evm v0.6.6-xpla
 
 	// xpla features
 	github.com/cosmos/ledger-cosmos-go => github.com/xpladev/ledger-cosmos-go v0.16.0-xpla.1
