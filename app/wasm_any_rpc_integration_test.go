@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"encoding/json"
-	"fmt"
 	"math/big"
 	"os"
 	"path/filepath"
@@ -13,7 +12,6 @@ import (
 
 	"cosmossdk.io/log"
 	sdkmath "cosmossdk.io/math"
-	storetypes "cosmossdk.io/store/types"
 	wasmkeeper "github.com/CosmWasm/wasmd/x/wasm/keeper"
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
 	abci "github.com/cometbft/cometbft/abci/types"
@@ -40,7 +38,9 @@ import (
 	rpctypes "github.com/cosmos/evm/rpc/types"
 	vmtypes "github.com/cosmos/evm/x/vm/types"
 	"github.com/cosmos/gogoproto/proto"
+	"github.com/ethereum/go-ethereum/accounts/abi"
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/ethereum/go-ethereum/common/hexutil"
 	"github.com/ethereum/go-ethereum/core"
 	ethtypes "github.com/ethereum/go-ethereum/core/types"
 	"github.com/ethereum/go-ethereum/crypto"
@@ -48,7 +48,6 @@ import (
 
 	pwasm "github.com/xpladev/xpla/precompile/wasm"
 	xplatypes "github.com/xpladev/xpla/types"
-	xplawasmkeeper "github.com/xpladev/xpla/x/wasm/keeper"
 )
 
 const outerWasmAnyGasLimit = uint64(10_000_000)
@@ -64,34 +63,26 @@ func TestWasmAnyGuard_R3CommittedOuterEVMSurfaces(t *testing.T) {
 	fixture := setupCommittedWasmAnyIntegration(t)
 	defer fixture.close(t)
 
-	unguarded := fixture.deliver(t, 2, 0, 0, fixture.unguardedMessenger)
-	require.Equal(t, uint32(0), unguarded.txResult.Code, unguarded.txResult.Log)
-	outerResponse := ethereumTxResponse(t, unguarded.txResult)
-	require.Empty(t, outerResponse.VmError)
-	require.Equal(t, uint64(1), fixture.app.EvmKeeper.GetNonce(unguarded.queryCtx, fixture.innerAddress))
-	require.True(t, fixture.receipts.has(unguarded.innerHash))
-	require.Len(t, fixture.receipts.get(unguarded.innerHash).Logs, 1)
-	require.True(t, hasEthereumEvent(unguarded.txResult.Events, unguarded.innerHash))
+	nonceBefore := fixture.app.EvmKeeper.GetNonce(fixture.pendingCtx, fixture.innerAddress)
+	require.Equal(t, uint64(1), nonceBefore)
 
-	unguardedRPC := newWasmAnyCometRPC(fixture.app, unguarded)
-	require.True(t, searchCommittedEthereumEvent(t, unguardedRPC, unguarded.innerHash))
-	panicValue := committedIndexerPanic(t, fixture.app, unguarded)
-	require.Contains(t, panicValue, "index out of range")
-	receiptCount := len(fixture.receipts.receipts)
-
-	guarded := fixture.deliver(t, 3, 1, 1, fixture.guardedMessenger)
+	guarded := fixture.deliver(t, nonceBefore)
 	require.Equal(t, uint32(0), guarded.txResult.Code, guarded.txResult.Log)
 	guardedResponse := ethereumTxResponse(t, guarded.txResult)
 	require.Contains(t, guardedResponse.VmError, "execution reverted")
-	require.Equal(t, uint64(1), fixture.app.EvmKeeper.GetNonce(guarded.queryCtx, fixture.innerAddress))
-	require.Len(t, fixture.receipts.receipts, receiptCount+1) // outer failed EVM receipt only
-	guardedReceipt := fixture.receipts.receipts[len(fixture.receipts.receipts)-1]
+	reason, err := abi.UnpackRevert(guardedResponse.Ret)
+	require.NoError(t, err)
+	require.Equal(t, "found disabled msg type "+canonicalEVMMsgTypeURL, reason)
+	require.Equal(t, nonceBefore, fixture.app.EvmKeeper.GetNonce(guarded.queryCtx, fixture.innerAddress))
+	require.Len(t, fixture.receipts.receipts, 1) // outer failed EVM receipt only
+	guardedReceipt := fixture.receipts.receipts[0]
 	require.Equal(t, guarded.outerHash, guardedReceipt.TxHash)
 	require.Equal(t, uint64(ethtypes.ReceiptStatusFailed), guardedReceipt.Status)
 	require.False(t, hasEthereumEvent(guarded.txResult.Events, guarded.innerHash))
 
 	guardedSurfaces := queryCommittedWasmAnySurfaces(t, fixture.app, guarded)
 	require.NotNil(t, guardedSurfaces.outerReceipt)
+	require.Equal(t, hexutil.Uint(ethtypes.ReceiptStatusFailed), guardedSurfaces.outerReceipt["status"])
 	require.NotNil(t, guardedSurfaces.outerTransaction)
 	require.True(t, guardedSurfaces.outerBlockMember)
 	require.False(t, guardedSurfaces.innerIndexed)
@@ -112,17 +103,14 @@ func TestWasmAnyGuard_R3CommittedOuterEVMSurfaces(t *testing.T) {
 }
 
 type committedWasmAnyFixture struct {
-	app                *XplaApp
-	wasmContract       sdk.AccAddress
-	outerKey           *ecdsa.PrivateKey
-	innerKey           *ecdsa.PrivateKey
-	innerAddress       common.Address
-	unguardedMessenger wasmkeeper.Messenger
-	guardedMessenger   wasmkeeper.Messenger
-	precompileKeeper   *wasmkeeper.Keeper
-	receipts           *wasmAnyReceiptList
-	pendingCtx         sdk.Context
-	proposerAddress    []byte
+	app             *XplaApp
+	wasmContract    sdk.AccAddress
+	outerKey        *ecdsa.PrivateKey
+	innerKey        *ecdsa.PrivateKey
+	innerAddress    common.Address
+	receipts        *wasmAnyReceiptList
+	pendingCtx      sdk.Context
+	proposerAddress []byte
 }
 
 type committedWasmAnyBlock struct {
@@ -156,7 +144,6 @@ func setupCommittedWasmAnyIntegration(t *testing.T) *committedWasmAnyFixture {
 		Height:  2,
 		Time:    time.Unix(2, 0).UTC(),
 	})
-	precompileKeeper := actualPrecompileWasmKeeper(t, xpla, ctx)
 
 	outerKey := mustPrivateKey(t, "88cbead91aee890d27bf06e003ade3d4e952427e88f88d31d61d3ef5e5d54305")
 	innerKey := mustIntegrationPrivateKey(t)
@@ -166,7 +153,11 @@ func setupCommittedWasmAnyIntegration(t *testing.T) *committedWasmAnyFixture {
 	require.True(t, ok)
 	for _, address := range []common.Address{outerAddress, innerAddress} {
 		accountAddress := sdk.AccAddress(address.Bytes())
-		xpla.AccountKeeper.SetAccount(ctx, xpla.AccountKeeper.NewAccountWithAddress(ctx, accountAddress))
+		account := xpla.AccountKeeper.NewAccountWithAddress(ctx, accountAddress)
+		if address == innerAddress {
+			require.NoError(t, account.SetSequence(1))
+		}
+		xpla.AccountKeeper.SetAccount(ctx, account)
 		fundWasmAnyAccount(
 			t, xpla, ctx, accountAddress,
 			sdk.NewCoin(xplatypes.DefaultDenom, testBalance),
@@ -205,41 +196,15 @@ func setupCommittedWasmAnyIntegration(t *testing.T) *committedWasmAnyFixture {
 	xpla.EvmKeeper.SetHooks(receipts)
 
 	return &committedWasmAnyFixture{
-		app:                xpla,
-		wasmContract:       wasmContract,
-		outerKey:           outerKey,
-		innerKey:           innerKey,
-		innerAddress:       innerAddress,
-		unguardedMessenger: newUnguardedWasmMessenger(xpla, precompileKeeper),
-		guardedMessenger:   currentTestWasmMessenger(t, precompileKeeper),
-		precompileKeeper:   precompileKeeper,
-		receipts:           receipts,
-		pendingCtx:         ctx,
-		proposerAddress:    proposerAddress,
+		app:             xpla,
+		wasmContract:    wasmContract,
+		outerKey:        outerKey,
+		innerKey:        innerKey,
+		innerAddress:    innerAddress,
+		receipts:        receipts,
+		pendingCtx:      ctx,
+		proposerAddress: proposerAddress,
 	}
-}
-
-// NewAppKeeper returns its keeper aggregate by value after the EVM precompile
-// has captured a pointer to the original Wasm keeper. Reach that exact
-// production-wired keeper so the test-only control can replace only its
-// response messenger; mutating the returned aggregate's copy would not affect
-// EVM precompile execution.
-func actualPrecompileWasmKeeper(
-	t *testing.T,
-	xpla *XplaApp,
-	ctx sdk.Context,
-) *wasmkeeper.Keeper {
-	t.Helper()
-	params := xpla.EvmKeeper.GetParams(ctx)
-	contract, found, err := xpla.EvmKeeper.GetStaticPrecompileInstance(&params, pwasm.Address)
-	require.NoError(t, err)
-	require.True(t, found)
-	precompile, ok := contract.(*pwasm.PrecompiledWasm)
-	require.True(t, ok)
-
-	keeper, ok := privateTestField(t, precompile, "wk").Interface().(*xplawasmkeeper.Keeper)
-	require.True(t, ok)
-	return &keeper.Keeper
 }
 
 func initializeWasmAnyGenesis(t *testing.T, xpla *XplaApp) []byte {
@@ -319,63 +284,11 @@ func initializeWasmAnyGenesis(t *testing.T, xpla *XplaApp) []byte {
 	return append([]byte(nil), validatorPubKey.Address()...)
 }
 
-// EVM v0.6 snapshots only persistent KV stores. The unguarded test control
-// still needs the real EVM transient bookkeeping to prove which inner surfaces
-// would be exposed without the guard, so only that control falls back to the
-// enclosing block context for transient keys. Production wiring is unchanged.
-type transientFallbackMultiStore struct {
-	storetypes.MultiStore
-	transient storetypes.MultiStore
-}
-
-func newTransientFallbackMultiStore(
-	primary storetypes.MultiStore,
-	transient storetypes.MultiStore,
-) *transientFallbackMultiStore {
-	return &transientFallbackMultiStore{MultiStore: primary, transient: transient}
-}
-
-func (s *transientFallbackMultiStore) GetStore(key storetypes.StoreKey) storetypes.Store {
-	if _, ok := key.(*storetypes.TransientStoreKey); ok {
-		return s.transient.GetStore(key)
-	}
-	return s.MultiStore.GetStore(key)
-}
-
-func (s *transientFallbackMultiStore) GetKVStore(key storetypes.StoreKey) storetypes.KVStore {
-	if _, ok := key.(*storetypes.TransientStoreKey); ok {
-		return s.transient.GetKVStore(key)
-	}
-	return s.MultiStore.GetKVStore(key)
-}
-
 func (f *committedWasmAnyFixture) deliver(
 	t *testing.T,
-	height int64,
-	outerNonce uint64,
 	innerNonce uint64,
-	messenger wasmkeeper.Messenger,
 ) committedWasmAnyBlock {
 	t.Helper()
-
-	if height == 2 {
-		require.Equal(t, height, f.pendingCtx.BlockHeight())
-	} else {
-		f.pendingCtx = f.app.BaseApp.NewUncachedContext(false, tmproto.Header{
-			ChainID: wasmAnyTestChainID,
-			Height:  height,
-			Time:    time.Unix(height, 0).UTC(),
-		})
-	}
-	recorder := &wasmAnyMessengerRecorder{
-		nested: messenger,
-		prepareContext: func(ctx sdk.Context) sdk.Context {
-			return ctx.WithMultiStore(newTransientFallbackMultiStore(
-				ctx.MultiStore(), f.pendingCtx.MultiStore(),
-			))
-		},
-	}
-	setTestWasmResponseMessenger(t, f.precompileKeeper, recorder)
 
 	innerMsg, innerHash := signedIntegrationEVMMsgAtNonce(t, f.innerKey, innerNonce)
 	msgExec := authz.NewMsgExec(f.wasmContract, []sdk.Msg{innerMsg})
@@ -389,12 +302,14 @@ func (f *committedWasmAnyFixture) deliver(
 		[]pcommon.Coin{},
 	)
 	require.NoError(t, err)
+	outerNonce := f.app.EvmKeeper.GetNonce(f.pendingCtx, outerAddress)
 	outerMsg, outerHash := signedOuterWasmPrecompileMsg(t, f.outerKey, outerNonce, calldata)
 	cosmosTx, err := outerMsg.BuildTx(f.app.GetTxConfig().NewTxBuilder(), xplatypes.DefaultDenom)
 	require.NoError(t, err)
 	txBytes, err := f.app.GetTxConfig().TxEncoder()(cosmosTx)
 	require.NoError(t, err)
 
+	height := f.pendingCtx.BlockHeight()
 	block := tmtypes.MakeBlock(height, []tmtypes.Tx{txBytes}, nil, nil)
 	block.Header.ChainID = wasmAnyTestChainID
 	block.Header.Time = time.Unix(height, 0).UTC()
@@ -488,19 +403,6 @@ func (r *wasmAnyReceiptList) PostTxProcessing(
 	return nil
 }
 
-func (r *wasmAnyReceiptList) has(hash common.Hash) bool {
-	return r.get(hash) != nil
-}
-
-func (r *wasmAnyReceiptList) get(hash common.Hash) *ethtypes.Receipt {
-	for _, receipt := range r.receipts {
-		if receipt.TxHash == hash {
-			return receipt
-		}
-	}
-	return nil
-}
-
 func hasEthereumEvent(events []abci.Event, hash common.Hash) bool {
 	for _, event := range events {
 		if event.Type != vmtypes.EventTypeEthereumTx {
@@ -557,24 +459,6 @@ func committedWasmAnyClientContext(app *XplaApp, rpcClient *wasmAnyCometRPC) cli
 		WithClient(rpcClient)
 }
 
-func committedIndexerPanic(
-	t *testing.T,
-	app *XplaApp,
-	delivered committedWasmAnyBlock,
-) (panicText string) {
-	t.Helper()
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			panicText = fmt.Sprint(recovered)
-		}
-	}()
-	rpcClient := newWasmAnyCometRPC(app, delivered)
-	clientCtx := committedWasmAnyClientContext(app, rpcClient)
-	evmIndexer := indexer.NewKVIndexer(dbm.NewMemDB(), log.NewNopLogger(), clientCtx)
-	require.NoError(t, evmIndexer.IndexBlock(delivered.block, delivered.blockResult.TxsResults))
-	return ""
-}
-
 func queryCommittedWasmAnySurfaces(
 	t *testing.T,
 	app *XplaApp,
@@ -617,6 +501,7 @@ func queryCommittedWasmAnySurfaces(
 	outerBlockMember := rpcBlockHasHash(block, delivered.outerHash)
 	innerBlockMember := rpcBlockHasHash(block, delivered.innerHash)
 	innerLog := blockLogsHaveHash(logs, delivered.innerHash)
+	require.True(t, searchCommittedEthereumEvent(t, rpcClient, delivered.outerHash), "outer Ethereum event must be searchable")
 	cosmosEventSearch := searchCommittedEthereumEvent(t, rpcClient, delivered.innerHash)
 
 	return committedWasmAnySurfaces{
