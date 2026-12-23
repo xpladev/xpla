@@ -2,8 +2,11 @@ package keeper
 
 import (
 	"context"
+	"errors"
 
+	"cosmossdk.io/collections"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	govv1types "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
 
@@ -36,29 +39,33 @@ func (h BankGovHooks) AfterProposalSubmission(ctx context.Context, proposalID ui
 		return err
 	}
 
+	amount := sdk.NewCoins()
 	for _, msg := range res.Proposal.Messages {
-		msgBurn, err := types.UnpackMsgBurn(h.keeper.cdc, msg)
-		if err != nil {
-			// Skip if not MsgBurn
+		if msg.TypeUrl != sdk.MsgTypeURL(&types.MsgBurn{}) {
 			continue
 		}
-
-		burnProposal := types.BurnProposal{
-			ProposalId: proposalID,
-			Proposer:   proposer.String(),
-			Amount:     msgBurn.Amount,
-		}
-
-		if err := h.keeper.OngoingBurnProposals.Set(ctx, proposalID, burnProposal); err != nil {
+		msgBurn, err := types.UnpackMsgBurn(h.keeper.cdc, msg)
+		if err != nil {
 			return err
 		}
-
-		if err := h.bankKeeper.SendCoinsFromAccountToModule(ctx, proposer, types.ModuleName, msgBurn.Amount); err != nil {
-			return err
+		if !msgBurn.Amount.IsValid() || !msgBurn.Amount.IsAllPositive() {
+			return sdkerrors.ErrInvalidCoins.Wrap(msgBurn.Amount.String())
 		}
+		amount = amount.Add(msgBurn.Amount...)
+	}
+	if amount.Empty() {
+		return nil
 	}
 
-	return nil
+	if err := h.bankKeeper.SendCoinsFromAccountToModule(ctx, proposer, types.ModuleName, amount); err != nil {
+		return err
+	}
+
+	return h.keeper.OngoingBurnProposals.Set(ctx, proposalID, types.BurnProposal{
+		ProposalId: proposalID,
+		Proposer:   proposer.String(),
+		Amount:     amount,
+	})
 }
 
 // AfterProposalDeposit implements govtypes.GovHooks
@@ -73,13 +80,22 @@ func (h BankGovHooks) AfterProposalVote(ctx context.Context, proposalID uint64, 
 
 // AfterProposalFailedMinDeposit implements govtypes.GovHooks
 func (h BankGovHooks) AfterProposalFailedMinDeposit(ctx context.Context, proposalID uint64) error {
-	has, err := h.keeper.OngoingBurnProposals.Has(ctx, proposalID)
-	if err != nil || !has {
-		// Skip if not MsgBurn
+	return h.refundProposal(ctx, proposalID)
+}
+
+// AfterProposalCanceled refunds escrow in the same transaction as cancellation.
+func (h BankGovHooks) AfterProposalCanceled(ctx context.Context, proposalID uint64) error {
+	return h.refundProposal(ctx, proposalID)
+}
+
+// refundProposal consumes the stored escrow exactly once, including when gov has
+// already deleted the proposal. The caller's cached context makes transfer and
+// record removal atomic.
+func (h BankGovHooks) refundProposal(ctx context.Context, proposalID uint64) error {
+	burnProposal, err := h.keeper.OngoingBurnProposals.Get(ctx, proposalID)
+	if errors.Is(err, collections.ErrNotFound) {
 		return nil
 	}
-
-	burnProposal, err := h.keeper.OngoingBurnProposals.Get(ctx, proposalID)
 	if err != nil {
 		return err
 	}
@@ -104,8 +120,10 @@ func (h BankGovHooks) AfterProposalFailedMinDeposit(ctx context.Context, proposa
 func (h BankGovHooks) AfterProposalVotingPeriodEnded(ctx context.Context, proposalID uint64) error {
 	// Check if this is a burn proposal first
 	has, err := h.keeper.OngoingBurnProposals.Has(ctx, proposalID)
-	if err != nil || !has {
-		// Skip if not MsgBurn
+	if err != nil {
+		return err
+	}
+	if !has {
 		return nil
 	}
 
@@ -115,33 +133,18 @@ func (h BankGovHooks) AfterProposalVotingPeriodEnded(ctx context.Context, propos
 		return err
 	}
 
-	if err := h.keeper.OngoingBurnProposals.Remove(ctx, proposalID); err != nil {
-		return err
-	}
-
-	// If proposal passed, burn amount stays in gov module (will be burned)
-	if res.Proposal.Status == govv1types.ProposalStatus_PROPOSAL_STATUS_PASSED {
+	switch res.Proposal.Status {
+	case govv1types.StatusDepositPeriod, govv1types.StatusVotingPeriod:
+		// An expedited proposal can return to regular voting.
 		return nil
+	case govv1types.StatusPassed:
+		// SDK executes all proposal messages in one cache before this hook.
+		// Successful burns have already consumed the escrow; a later failing
+		// message rolls those burns back and produces StatusFailed instead.
+		return h.keeper.OngoingBurnProposals.Remove(ctx, proposalID)
+	case govv1types.StatusRejected, govv1types.StatusFailed:
+		return h.refundProposal(ctx, proposalID)
+	default:
+		return govtypes.ErrInvalidProposal.Wrapf("unexpected burn proposal status %s", res.Proposal.Status)
 	}
-
-	// If proposal failed, return burn amount to proposer
-	proposer, err := sdk.AccAddressFromBech32(res.Proposal.Proposer)
-	if err != nil {
-		return err
-	}
-
-	// Find the burn amount from the proposal messages
-	for _, msg := range res.Proposal.Messages {
-		msgBurn, err := types.UnpackMsgBurn(h.keeper.cdc, msg)
-		if err != nil {
-			// Skip if not MsgBurn
-			continue
-		}
-
-		if err := h.bankKeeper.SendCoinsFromModuleToAccount(ctx, types.ModuleName, proposer, msgBurn.Amount); err != nil {
-			return err
-		}
-	}
-
-	return nil
 }

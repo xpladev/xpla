@@ -25,7 +25,7 @@ After installation, use the following paths:
 | `@xpla/contracts/precompiles/` | Solidity sources (`.sol`) |
 | `@xpla/contracts/abi/precompiles/` | ABI as typed ESM (`.ts`) |
 
-Included precompiles: `auth`, `bank`, `wasm`.
+Included precompiles: `auth`, `wasm`.
 
 ## Usage
 
@@ -48,7 +48,7 @@ const result = await client.readContract({
 });
 ```
 
-Use the same pattern for other precompiles, e.g. `IBank_ABI` from `abi/precompiles/bank/IBank`, `IWasm_ABI` from `abi/precompiles/wasm/IWasm`, etc.
+Use the same pattern for `IWasm_ABI` from `abi/precompiles/wasm/IWasm`.
 
 ### Using interfaces in Hardhat
 
@@ -56,7 +56,6 @@ Import by package path in your contract:
 
 ```solidity
 import "@xpla/contracts/precompiles/auth/IAuth.sol";
-import "@xpla/contracts/precompiles/bank/IBank.sol";
 import "@xpla/contracts/precompiles/wasm/IWasm.sol";
 ```
 
@@ -70,7 +69,6 @@ Add the following to `remappings.txt` for shorter import paths:
 
 ```solidity
 import "@xpla/contracts/auth/IAuth.sol";
-import "@xpla/contracts/bank/IBank.sol";
 import "@xpla/contracts/wasm/IWasm.sol";
 ```
 

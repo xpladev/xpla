@@ -46,6 +46,7 @@ import (
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	authzkeeper "github.com/cosmos/cosmos-sdk/x/authz/keeper"
+	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	consensusparamkeeper "github.com/cosmos/cosmos-sdk/x/consensus/keeper"
 	consensusparamtypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
@@ -77,7 +78,6 @@ import (
 	"github.com/xpladev/xpla/precompile"
 	xplatypes "github.com/xpladev/xpla/types"
 	xplaauthkeeper "github.com/xpladev/xpla/x/auth/keeper"
-	xplabankkeeper "github.com/xpladev/xpla/x/bank/keeper"
 	burnkeeper "github.com/xpladev/xpla/x/burn/keeper"
 	burntypes "github.com/xpladev/xpla/x/burn/types"
 	dynamicdeflationkeeper "github.com/xpladev/xpla/x/dynamicdeflation/keeper"
@@ -103,7 +103,7 @@ type AppKeepers struct {
 
 	// keepers
 	AccountKeeper  xplaauthkeeper.AccountKeeper
-	BankKeeper     xplabankkeeper.Keeper
+	BankKeeper     bankkeeper.BaseKeeper
 	StakingKeeper  *xplastakingkeeper.Keeper
 	SlashingKeeper slashingkeeper.Keeper
 	MintKeeper     mintkeeper.Keeper
@@ -194,6 +194,15 @@ func NewAppKeeper(
 		govModAddress,
 	))
 
+	appKeepers.BankKeeper = bankkeeper.NewBaseKeeper(
+		appCodec,
+		runtime.NewKVStoreService(appKeepers.keys[banktypes.StoreKey]),
+		appKeepers.AccountKeeper,
+		blockedAddress,
+		govModAddress,
+		logger,
+	)
+
 	appKeepers.AuthzKeeper = authzkeeper.NewKeeper(
 		runtime.NewKVStoreService(appKeepers.keys[authzkeeper.StoreKey]),
 		appCodec,
@@ -258,6 +267,7 @@ func NewAppKeeper(
 	// NOTE: stakingKeeper above is passed by reference, so that it will contain these hooks
 	appKeepers.StakingKeeper.SetHooks(
 		stakingtypes.NewMultiStakingHooks(
+			appKeepers.VolunteerKeeper.Hooks(),
 			appKeepers.DistrKeeper.Hooks(),
 			appKeepers.SlashingKeeper.Hooks(),
 		),
@@ -377,9 +387,6 @@ func NewAppKeeper(
 		govModAddress,
 	)
 
-	// Must be called on PFMRouter AFTER TransferKeeper initialized
-	appKeepers.PFMRouterKeeper.SetTransferKeeper(appKeepers.TransferKeeper)
-
 	// wasm start
 	// Stargate Queries
 	accepted := wasmkeeper.AcceptedQueries{
@@ -413,12 +420,6 @@ func NewAppKeeper(
 			Any: newWasmAnyEVMEncoder(appCodec),
 		}),
 	)
-	// Wasmd v0.60.6 applies message handler decorators after its regular options.
-	// This keeps the rollback boundary outside the default handler chain and any
-	// custom message encoders merged into that chain. Preserve this ordering with
-	// a composition regression test when changing the Wasmd version or encoders.
-	wasmOpts = append(wasmOpts, wasmkeeper.WithMessageHandlerDecorator(newWasmEVMStateDBAtomicMessenger))
-
 	wasmDir := filepath.Join(homePath, "data")
 	wasmConfig, err := wasm.ReadNodeConfig(appOpts)
 	if err != nil {
@@ -476,6 +477,8 @@ func NewAppKeeper(
 	)
 	transferStack = ratelimit.NewIBCMiddleware(appKeepers.RatelimitKeeper, transferStack)
 	appKeepers.TransferKeeper.WithICS4Wrapper(cbStack)
+	// PFM stores a copy of the transfer keeper, so set it after installing the wrapper.
+	appKeepers.PFMRouterKeeper.SetTransferKeeper(appKeepers.TransferKeeper)
 
 	// Create ICAHost Stack
 	var icaHostStack porttypes.IBCModule = icahost.NewIBCModule(appKeepers.ICAHostKeeper)
@@ -524,18 +527,6 @@ func NewAppKeeper(
 		evmTracer,
 	).WithDefaultEvmCoinInfo(xplatypes.DefaultXPLACoinInfo())
 
-	appKeepers.BankKeeper = xplabankkeeper.NewKeeper(
-		appCodec,
-		runtime.NewKVStoreService(appKeepers.keys[banktypes.StoreKey]),
-		appKeepers.AccountKeeper,
-		blockedAddress,
-		govModAddress,
-		logger,
-		appKeepers.EvmKeeper,
-		appKeepers.WasmKeeper,
-		xplawasmkeeper.NewMsgServerImpl(&appKeepers.WasmKeeper),
-	)
-
 	appKeepers.DynamicDeflationKeeper = dynamicdeflationkeeper.NewKeeper(
 		appCodec,
 		runtime.NewKVStoreService(appKeepers.keys[dynamicdeflationtypes.StoreKey]),
@@ -574,6 +565,7 @@ func NewAppKeeper(
 	appKeepers.EvmKeeper.WithStaticPrecompiles(
 		precompile.NewAvailableStaticPrecompiles(
 			*appKeepers.StakingKeeper.Keeper,
+			xplastakingkeeper.NewMsgServerImpl(appKeepers.StakingKeeper),
 			appKeepers.DistrKeeper,
 			appKeepers.TransferKeeper,
 			appKeepers.IBCKeeper.ChannelKeeper,

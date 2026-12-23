@@ -2,23 +2,25 @@ package precompile
 
 import (
 	"fmt"
-	"maps"
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core/vm"
 
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 	distributionkeeper "github.com/cosmos/cosmos-sdk/x/distribution/keeper"
 	govkeeper "github.com/cosmos/cosmos-sdk/x/gov/keeper"
 	slashingkeeper "github.com/cosmos/cosmos-sdk/x/slashing/keeper"
 	stakingkeeper "github.com/cosmos/cosmos-sdk/x/staking/keeper"
+	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
 	evmaddress "github.com/cosmos/evm/encoding/address"
+	bankprecompile "github.com/cosmos/evm/precompiles/bank"
 	"github.com/cosmos/evm/precompiles/bech32"
 	distprecompile "github.com/cosmos/evm/precompiles/distribution"
 	govprecompile "github.com/cosmos/evm/precompiles/gov"
-	"github.com/cosmos/evm/precompiles/p256"
+	ics20precompile "github.com/cosmos/evm/precompiles/ics20"
 	slashingprecompile "github.com/cosmos/evm/precompiles/slashing"
 	stakingprecompile "github.com/cosmos/evm/precompiles/staking"
 	evmprecompiletypes "github.com/cosmos/evm/precompiles/types"
@@ -29,22 +31,21 @@ import (
 
 	pauth "github.com/xpladev/xpla/precompile/auth"
 	pbank "github.com/xpladev/xpla/precompile/bank"
-	pics20 "github.com/xpladev/xpla/precompile/ics20"
 	pwasm "github.com/xpladev/xpla/precompile/wasm"
-	xplabankkeeper "github.com/xpladev/xpla/x/bank/keeper"
 	xplawasmkeeper "github.com/xpladev/xpla/x/wasm/keeper"
 )
 
 const bech32PrecompileBaseGas = 6_000
 
 var PrecompiledAddressesXpla = []common.Address{
-	pbank.Address, pwasm.Address, pauth.Address,
+	pwasm.Address, pauth.Address,
 }
 
 // NewAvailableStaticPrecompiles returns the list of all available static precompiled contracts from Cosmos EVM.
 // NOTE: this should only be used during initialization of the Keeper.
 func NewAvailableStaticPrecompiles(
 	stakingKeeper stakingkeeper.Keeper,
+	stakingMsgServer stakingtypes.MsgServer,
 	distributionKeeper distributionkeeper.Keeper,
 	transferKeeper ibctransferkeeper.Keeper,
 	channelKeeper *channelkeeper.Keeper,
@@ -52,7 +53,7 @@ func NewAvailableStaticPrecompiles(
 	govKeeper govkeeper.Keeper,
 	slashingKeeper slashingkeeper.Keeper,
 	wasmKeeper *xplawasmkeeper.Keeper,
-	bk xplabankkeeper.Keeper,
+	bk bankkeeper.BaseKeeper,
 	authAk pauth.AccountKeeper,
 	codec codec.Codec,
 	opts ...evmprecompiletypes.Option,
@@ -62,11 +63,7 @@ func NewAvailableStaticPrecompiles(
 		opt(&options)
 	}
 
-	// Clone the mapping from the latest EVM fork.
-	precompiles := maps.Clone(vm.PrecompiledContractsPrague)
-
-	// secp256r1 precompile as per EIP-7212
-	p256Precompile := &p256.Precompile{}
+	precompiles := evmprecompiletypes.NewStaticPrecompiles().WithOsakaPrecompiles()
 
 	bech32Precompile, err := bech32.NewPrecompile(bech32PrecompileBaseGas)
 	if err != nil {
@@ -75,7 +72,7 @@ func NewAvailableStaticPrecompiles(
 
 	stakingPrecompile := stakingprecompile.NewPrecompile(
 		stakingKeeper,
-		stakingkeeper.NewMsgServerImpl(&stakingKeeper),
+		stakingMsgServer,
 		stakingkeeper.NewQuerier(&stakingKeeper),
 		bk,
 		options.AddressCodec,
@@ -92,7 +89,7 @@ func NewAvailableStaticPrecompiles(
 	)
 	distributionPrecompile.BalanceHandlerFactory = pbank.NewExactBalanceHandlerFactory(bk)
 
-	ibcTransferPrecompile := pics20.NewPrecompile(
+	ibcTransferPrecompile := ics20precompile.NewPrecompile(
 		bk,
 		stakingKeeper,
 		transferKeeper,
@@ -121,7 +118,10 @@ func NewAvailableStaticPrecompiles(
 
 	// Stateless precompiles
 	precompiles[bech32Precompile.Address()] = bech32Precompile
-	precompiles[p256Precompile.Address()] = p256Precompile
+
+	// XPLA has no ERC-20 token pairs, so the Bank precompile returns no mapped coins.
+	bankPrecompile := bankprecompile.NewPrecompile(bk, MockERC20Keeper{})
+	precompiles[bankPrecompile.Address()] = bankPrecompile
 
 	// Stateful precompiles
 	precompiles[stakingPrecompile.Address()] = stakingPrecompile
@@ -131,7 +131,6 @@ func NewAvailableStaticPrecompiles(
 	precompiles[slashingPrecompile.Address()] = slashingPrecompile
 
 	// xpla precompiles
-	precompiles[pbank.Address] = pbank.NewPrecompiledBank(bk)
 	precompiles[pwasm.Address] = pwasm.NewPrecompiledWasm(xplawasmkeeper.NewMsgServerImpl(wasmKeeper), wasmKeeper, bk)
 	precompiles[pauth.Address] = pauth.NewPrecompiledAuth(authAk, wasmKeeper)
 

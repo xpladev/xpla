@@ -78,7 +78,7 @@ import (
 	"github.com/xpladev/xpla/app/openapiconsole"
 	xplaappparams "github.com/xpladev/xpla/app/params"
 	"github.com/xpladev/xpla/app/upgrades"
-	"github.com/xpladev/xpla/app/upgrades/v1_15"
+	"github.com/xpladev/xpla/app/upgrades/v1_16"
 	"github.com/xpladev/xpla/docs"
 	ethermintsecp256k1 "github.com/xpladev/xpla/legacy/ethermint/crypto/ethsecp256k1"
 	ethermintenc "github.com/xpladev/xpla/legacy/ethermint/encoding/codec"
@@ -97,7 +97,7 @@ var (
 	DefaultNodeHome string
 
 	Upgrades = []upgrades.Upgrade{
-		v1_15.Upgrade,
+		v1_16.Upgrade,
 	}
 )
 
@@ -336,7 +336,6 @@ func NewXplaApp(
 			Codec:                 appCodec,
 			IBCKeeper:             app.IBCKeeper,
 			EvmKeeper:             app.EvmKeeper,
-			VolunteerKeeper:       app.VolunteerKeeper,
 			FeeMarketKeeper:       app.FeeMarketKeeper,
 			BypassMinFeeMsgTypes:  cast.ToStringSlice(appOpts.Get(xplaappparams.BypassMinFeeMsgTypesKey)),
 			MaxTxGasWanted:        evmMaxGasWanted,
@@ -459,7 +458,7 @@ func (app *XplaApp) ModuleAccountAddrs() map[string]bool {
 func (app *XplaApp) BlockedModuleAccountAddrs(modAccAddrs map[string]bool) map[string]bool {
 	// initialize precompile addresses to block
 	blockedPrecompilesHex := evmtypes.AvailableStaticPrecompiles
-	for _, addr := range vm.PrecompiledAddressesPrague {
+	for _, addr := range vm.PrecompiledAddressesOsaka {
 		blockedPrecompilesHex = append(blockedPrecompilesHex, addr.Hex())
 	}
 	for _, addr := range xplaprecompile.PrecompiledAddressesXpla {

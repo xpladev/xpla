@@ -186,14 +186,6 @@ proto-update-deps:
 	$(DOCKER) run --rm -v $(CURDIR)/proto:/workspace --workdir /workspace $(PROTO_BUILDER_IMAGE) buf mod update
 
 ###############################################################################
-###                          Precompiled contract                           ###
-###############################################################################
-
-abi-gen:
-	solc --abi --pretty-json --overwrite -o x/bank/keeper x/bank/keeper/IERC20.sol
-	mv x/bank/keeper/IERC20.abi x/bank/keeper/IERC20.json
-
-###############################################################################
 ###                        Compile Solidity Contracts                       ###
 ###############################################################################
 

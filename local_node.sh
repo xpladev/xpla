@@ -235,7 +235,7 @@ if [[ $overwrite == "y" || $overwrite == "Y" ]]; then
   jq ".app_state[\"gov\"][\"params\"][\"min_deposit\"][0][\"denom\"]=\"${DENOM}\"" "$GENESIS" >"$TMP_GENESIS" && mv "$TMP_GENESIS" "$GENESIS"
   jq ".app_state[\"gov\"][\"params\"][\"expedited_min_deposit\"][0][\"denom\"]=\"${DENOM}\"" "$GENESIS" >"$TMP_GENESIS" && mv "$TMP_GENESIS" "$GENESIS"
   jq ".app_state[\"evm\"][\"params\"][\"evm_denom\"]=\"${DENOM}\"" "$GENESIS" >"$TMP_GENESIS" && mv "$TMP_GENESIS" "$GENESIS"
-  jq '.app_state["evm"]["params"]["active_static_precompiles"]=["0x0000000000000000000000000000000000000100","0x0000000000000000000000000000000000000400","0x0000000000000000000000000000000000000800","0x0000000000000000000000000000000000000801","0x0000000000000000000000000000000000000805","0x0000000000000000000000000000000000000806","0x1000000000000000000000000000000000000001","0x1000000000000000000000000000000000000004","0x1000000000000000000000000000000000000005"]' "$GENESIS" >"$TMP_GENESIS" && mv "$TMP_GENESIS" "$GENESIS"
+  jq '.app_state["evm"]["params"]["active_static_precompiles"]=["0x0000000000000000000000000000000000000100","0x0000000000000000000000000000000000000400","0x0000000000000000000000000000000000000800","0x0000000000000000000000000000000000000801","0x0000000000000000000000000000000000000804","0x0000000000000000000000000000000000000805","0x0000000000000000000000000000000000000806","0x1000000000000000000000000000000000000004","0x1000000000000000000000000000000000000005"]' "$GENESIS" >"$TMP_GENESIS" && mv "$TMP_GENESIS" "$GENESIS"
   jq ".app_state[\"mint\"][\"params\"][\"mint_denom\"]=\"${DENOM}\"" "$GENESIS" >"$TMP_GENESIS" && mv "$TMP_GENESIS" "$GENESIS"
   jq ".app_state[\"mint\"][\"params\"][\"inflation_rate_change\"]=\"0.0\"" "$GENESIS" >"$TMP_GENESIS" && mv "$TMP_GENESIS" "$GENESIS"
   jq ".app_state[\"mint\"][\"params\"][\"inflation_max\"]=\"0.0\"" "$GENESIS" >"$TMP_GENESIS" && mv "$TMP_GENESIS" "$GENESIS"
@@ -270,13 +270,13 @@ if [[ $overwrite == "y" || $overwrite == "Y" ]]; then
 
     # Contract address is calculated from dev0 address (0xC6Fe5D33615a1C52c08018c47E8Bc53646A0E101)
     # after the pre-test WASM uploads have consumed dev0 nonces.
-    # Each fixture in tests/solidity/test-helper.js (counter, xerc20, any_dispatch)
+    # Each fixture in tests/solidity/test-helper.js (counter, any_dispatch)
     # uses store + 2 instantiates = 3 txs from dev0; adding a fixture shifts this CREATE nonce.
     # This address will be used by the Solidity test: tests/solidity/suites/precompiles/test/1_staking/0_edge_case_revert.js
-    # CREATE nonce 34
-    # Pre-calculated Bech32 address: xpla1nq82k9axeervp3s0c5a40wt9tqnz490jgp45g4
-    # Pre-calculated contract address: 0x980EaB17a6Ce46C0C60fc53b57b96558262a95f2
-    STAKING_REVERTER_CONTRACT_BECH32="xpla1nq82k9axeervp3s0c5a40wt9tqnz490jgp45g4"
+    # CREATE nonce 31
+    # Pre-calculated Bech32 address: xpla1y4u6zzv5fe4khlv6m9edxjzjm7z0u9e67tqemq
+    # Pre-calculated contract address: 0x2579a109944E6b6bFD9Ad972D34852df84fE173A
+    STAKING_REVERTER_CONTRACT_BECH32="xpla1y4u6zzv5fe4khlv6m9edxjzjm7z0u9e67tqemq"
     echo "Funding StakingReverter contract ($STAKING_REVERTER_CONTRACT_BECH32) with axpla in genesis"
     xplad genesis add-genesis-account "$STAKING_REVERTER_CONTRACT_BECH32" 1000000000000000000${DENOM} --keyring-backend "$KEYRING" --home "$CHAINDIR"
   fi

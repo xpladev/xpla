@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -20,25 +19,22 @@ import (
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	ed25519 "github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	cosmosquery "github.com/cosmos/cosmos-sdk/types/query"
 	txtypes "github.com/cosmos/cosmos-sdk/types/tx"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
-	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	govv1beta1types "github.com/cosmos/cosmos-sdk/x/gov/types/v1beta1"
 	slashingtype "github.com/cosmos/cosmos-sdk/x/slashing/types"
 	stakingtype "github.com/cosmos/cosmos-sdk/x/staking/types"
 
+	bankprecompile "github.com/cosmos/evm/precompiles/bank"
 	pstaking "github.com/cosmos/evm/precompiles/staking"
 	evmtypes "github.com/cosmos/evm/x/vm/types"
 
 	wasmtype "github.com/CosmWasm/wasmd/x/wasm/types"
 
 	pauth "github.com/xpladev/xpla/precompile/auth"
-	pbank "github.com/xpladev/xpla/precompile/bank"
 	pwasm "github.com/xpladev/xpla/precompile/wasm"
 	xplatypes "github.com/xpladev/xpla/types"
-	xplabanktypes "github.com/xpladev/xpla/x/bank/types"
 	volunteerValType "github.com/xpladev/xpla/x/volunteer/types"
 
 	ethereum "github.com/ethereum/go-ethereum"
@@ -354,122 +350,6 @@ func (t *WASMIntegrationTestSuite) Test04_ContractExecution() {
 	assert.NoError(t.T(), err)
 
 	assert.Equal(t.T(), "50000000", amtResp.Balance)
-}
-
-func (t *WASMIntegrationTestSuite) Test05_SendCw20WithXplaBank() {
-	// Prepare parameters
-	cw20ContractAddress := t.TokenAddress
-	denom := strings.Join([]string{xplabanktypes.CW20, cw20ContractAddress}, xplabanktypes.TYPE_SEPARATOR)
-
-	// check balance before sending
-	ctx := context.Background()
-	client := banktypes.NewQueryClient(desc.GetConnectionWithContext(ctx))
-
-	reqWallet1 := &banktypes.QueryBalanceRequest{
-		Address: t.UserWallet1.StringAddress,
-		Denom:   denom,
-	}
-
-	reqWallet2 := &banktypes.QueryBalanceRequest{
-		Address: t.UserWallet2.StringAddress,
-		Denom:   denom,
-	}
-
-	resWallet1, err := client.Balance(ctx, reqWallet1)
-	assert.NoError(t.T(), err)
-	wallet1Balance := resWallet1.Balance.Amount
-
-	resWallet2, err := client.Balance(ctx, reqWallet2)
-	assert.NoError(t.T(), err)
-	wallet2Balance := resWallet2.Balance.Amount
-
-	// Send cw20 with xplabank
-	sendMsg := banktypes.NewMsgSend(
-		t.UserWallet1.ByteAddress,
-		t.UserWallet2.ByteAddress,
-		sdk.NewCoins(sdk.NewCoin(denom, sdkmath.NewInt(1))),
-	)
-
-	txhash, err := t.UserWallet1.SendTx(ChainID, sendMsg, false)
-	assert.NoError(t.T(), err)
-	assert.NotNil(t.T(), txhash)
-
-	err = txCheck(txhash)
-	assert.NoError(t.T(), err)
-
-	// wallet1 balance should be decreased
-	resWallet1, err = client.Balance(ctx, reqWallet1)
-	afterWallet1Balance := resWallet1.Balance.Amount
-	assert.NoError(t.T(), err)
-	assert.Equal(t.T(), wallet1Balance.Sub(sdkmath.NewInt(1)), afterWallet1Balance)
-
-	// wallet2 balacne should be 1 increased
-	resWallet2, err = client.Balance(ctx, reqWallet2)
-	afterWallet2Balance := resWallet2.Balance.Amount
-	assert.NoError(t.T(), err)
-	assert.Equal(t.T(), wallet2Balance.Add(sdkmath.NewInt(1)), afterWallet2Balance)
-
-	// check with cw20 call
-	queryTokenAmtClient := wasmtype.NewQueryClient(desc.GetConnectionWithContext(context.Background()))
-
-	queryStr := []byte(fmt.Sprintf(`{
-		"balance": {
-			"address": "%s"
-		}
-	}`, t.UserWallet2.StringAddress))
-
-	tokenResp, err := queryTokenAmtClient.SmartContractState(context.Background(), &wasmtype.QuerySmartContractStateRequest{
-		Address:   t.TokenAddress,
-		QueryData: queryStr,
-	})
-
-	assert.NoError(t.T(), err)
-	assert.NotNil(t.T(), tokenResp)
-
-	type AmtResp struct {
-		Balance string `json:"balance"`
-	}
-
-	amtResp := &AmtResp{}
-	err = json.Unmarshal(tokenResp.Data.Bytes(), amtResp)
-	assert.NoError(t.T(), err)
-
-	assert.Equal(t.T(), afterWallet2Balance.String(), amtResp.Balance)
-}
-
-func (t *WASMIntegrationTestSuite) Test06_TotalSupplyCw20WithXplaBank() {
-	// Prepare parameters
-	cw20ContractAddress := t.TokenAddress
-	denom := strings.Join([]string{xplabanktypes.CW20, cw20ContractAddress}, xplabanktypes.TYPE_SEPARATOR)
-
-	//  Query cw2- total-supply with xplabank
-	ctx := context.Background()
-	client := banktypes.NewQueryClient(desc.GetConnectionWithContext(ctx))
-
-	req := &banktypes.QuerySupplyOfRequest{
-		Denom: denom,
-	}
-	supply, err := client.SupplyOf(ctx, req)
-	assert.NoError(t.T(), err)
-
-	// check with cw20 call
-	queryTokenAmtClient := wasmtype.NewQueryClient(desc.GetConnectionWithContext(context.Background()))
-
-	rawQueryData, err := json.Marshal(map[string]any{"token_info": xplabanktypes.QueryMsg_TokenInfo{}})
-	assert.NoError(t.T(), err)
-
-	rawResponseData, err := queryTokenAmtClient.SmartContractState(context.Background(), &wasmtype.QuerySmartContractStateRequest{
-		Address:   t.TokenAddress,
-		QueryData: rawQueryData,
-	})
-	assert.NoError(t.T(), err)
-
-	var response xplabanktypes.TokenInfoResponse
-	err = json.Unmarshal(rawResponseData.Data, &response)
-	assert.NoError(t.T(), err)
-
-	assert.Equal(t.T(), supply.Amount.Amount.String(), string(response.TotalSupply))
-
 }
 
 func (t *WASMIntegrationTestSuite) Test12_GeneralVolunteerValidatorRegistryUnregistryDelegation() {
@@ -1806,292 +1686,32 @@ func (t *EVMIntegrationTestSuite) Test03_ExecuteTokenContractAndQueryOnEvmJsonRp
 	assert.Equal(t.T(), amt, resp)
 }
 
-func (t *EVMIntegrationTestSuite) Test04_SendErc20WithXplaBank() {
-	// Prepare parameters
-	erc20TokenContract := t.TokenAddress
-	denom := strings.Join([]string{xplabanktypes.ERC20, erc20TokenContract.String()}, xplabanktypes.TYPE_SEPARATOR)
-
-	// Check balance before sending
+func (t *EVMIntegrationTestSuite) Test06_QueryPrecompiledBankWithoutTokenPairs() {
 	ctx := context.Background()
-	client := banktypes.NewQueryClient(desc.GetConnectionWithContext(ctx))
+	account := t.UserWallet1.EthAddress
+	balance, err := t.EthClient.BalanceAt(ctx, account, nil)
+	t.Require().NoError(err)
+	t.Require().Positive(balance.Sign())
 
-	reqWallet1 := &banktypes.QueryBalanceRequest{
-		Address: t.UserWallet1.CosmosWalletInfo.ByteAddress.String(),
-		Denom:   denom,
+	address := ethcommon.HexToAddress(evmtypes.BankPrecompileAddress)
+	query := func(method string, args ...interface{}) interface{} {
+		data, err := bankprecompile.ABI.Pack(method, args...)
+		t.Require().NoError(err)
+		response, err := t.EthClient.CallContract(ctx, ethereum.CallMsg{
+			From: account, To: &address, Data: data, Gas: 1_000_000,
+		}, nil)
+		t.Require().NoError(err)
+		values, err := bankprecompile.ABI.Unpack(method, response)
+		t.Require().NoError(err)
+		t.Require().Len(values, 1)
+		return values[0]
 	}
 
-	reqWallet2 := &banktypes.QueryBalanceRequest{
-		Address: t.UserWallet2.CosmosWalletInfo.ByteAddress.String(),
-		Denom:   denom,
-	}
-
-	resWallet1, err := client.Balance(ctx, reqWallet1)
-	assert.NoError(t.T(), err)
-	wallet1Balance := resWallet1.Balance.Amount
-
-	// Send erc20 with xplabank
-	sendMsg := banktypes.NewMsgSend(
-		t.UserWallet1.CosmosWalletInfo.ByteAddress,
-		t.UserWallet2.CosmosWalletInfo.ByteAddress,
-		sdk.NewCoins(sdk.NewCoin(denom, sdkmath.NewInt(1))),
-	)
-
-	txhash, err := t.UserWallet1.CosmosWalletInfo.SendTx(ChainID, sendMsg, false)
-	assert.NoError(t.T(), err)
-	assert.NotNil(t.T(), txhash)
-
-	err = txCheck(txhash)
-	assert.NoError(t.T(), err)
-
-	// wallet1 balance should be decreased
-	resWallet1, err = client.Balance(ctx, reqWallet1)
-	assert.NoError(t.T(), err)
-	afterWallet1Balance := resWallet1.Balance.Amount
-	assert.True(t.T(), wallet1Balance.GT(afterWallet1Balance))
-
-	// wallet2 balacne should be 1 increased
-	resWallet2, err := client.Balance(ctx, reqWallet2)
-	assert.NoError(t.T(), err)
-	wallet2Balance := resWallet2.Balance.Amount
-	assert.Equal(t.T(), wallet2Balance, sdkmath.NewIntFromUint64(10000000000000000001))
-
-	// check with evm call
-	tokenInterface, err := NewTokenInterface(t.TokenAddress, t.EthClient)
-	assert.NoError(t.T(), err)
-
-	callOpt := &abibind.CallOpts{}
-	resp, err := tokenInterface.BalanceOf(callOpt, t.UserWallet2.EthAddress)
-	assert.NoError(t.T(), err)
-
-	assert.Equal(t.T(), wallet2Balance.BigInt(), resp)
-}
-
-func (t *EVMIntegrationTestSuite) Test05_TotalSupplyErc20WithXplaBank() {
-	// Prepare parameters
-	erc20TokenContract := t.TokenAddress
-	denom := strings.Join([]string{xplabanktypes.ERC20, erc20TokenContract.String()}, xplabanktypes.TYPE_SEPARATOR)
-
-	// Query erc20 total-supply with xplabank
-	ctx := context.Background()
-	client := banktypes.NewQueryClient(desc.GetConnectionWithContext(ctx))
-
-	req := &banktypes.QuerySupplyOfRequest{
-		Denom: denom,
-	}
-	cosmosRes, err := client.SupplyOf(ctx, req)
-	assert.NoError(t.T(), err)
-
-	// Query erc20 total-supply with evm call
-	tokenInterface, err := NewTokenInterface(t.TokenAddress, t.EthClient)
-	assert.NoError(t.T(), err)
-
-	callOpt := &abibind.CallOpts{}
-	evmRes, err := tokenInterface.TotalSupply(callOpt)
-	assert.NoError(t.T(), err)
-
-	// compare the results
-	assert.Equal(t.T(), cosmosRes.Amount.Amount.BigInt(), evmRes)
-}
-
-func (t *EVMIntegrationTestSuite) Test06_CheckSupplyWithPrecompiledBank() {
-	// check supplyOf
-	supplyAbi, err := pbank.ABI.Pack(string(pbank.Supply), xplatypes.DefaultDenom)
-	assert.NoError(t.T(), err)
-
-	res, err := t.EthClient.CallContract(context.Background(), ethereum.CallMsg{
-		From:       t.UserWallet1.EthAddress,
-		To:         &pbank.Address,
-		Data:       supplyAbi,
-		Gas:        1000000,
-		GasPrice:   nil,
-		Value:      nil,
-		GasFeeCap:  nil,
-		GasTipCap:  nil,
-		AccessList: nil,
-	}, nil)
-	assert.NoError(t.T(), err)
-
-	supply := new(big.Int).SetBytes(res)
-
-	// query supply with xplabank
-	ctx := context.Background()
-	client := banktypes.NewQueryClient(desc.GetConnectionWithContext(ctx))
-
-	req := &banktypes.QuerySupplyOfRequest{
-		Denom: xplatypes.DefaultDenom,
-	}
-	cosmosRes, err := client.SupplyOf(ctx, req)
-	assert.NoError(t.T(), err)
-
-	assert.Equal(t.T(), cosmosRes.Amount.Amount.BigInt(), supply)
-
-	// check totalSupply
-	pagenation := cosmosquery.PageRequest{
-		Key:        nil,
-		Offset:     0,
-		Limit:      100,
-		CountTotal: true,
-		Reverse:    false,
-	}
-	totalSupplyAbi, err := pbank.ABI.Pack(string(pbank.TotalSupply), pagenation)
-	assert.NoError(t.T(), err)
-
-	res2, err := t.EthClient.CallContract(context.Background(), ethereum.CallMsg{
-		From:       t.UserWallet1.EthAddress,
-		To:         &pbank.Address,
-		Data:       totalSupplyAbi,
-		Gas:        1000000,
-		GasPrice:   nil,
-		Value:      nil,
-		GasFeeCap:  nil,
-		GasTipCap:  nil,
-		AccessList: nil,
-	}, nil)
-	assert.NoError(t.T(), err)
-
-	var totalSupplyResp struct {
-		TotalSupply  []Coin
-		PageResponse cosmosquery.PageResponse
-	}
-	err = pbank.ABI.UnpackIntoInterface(&totalSupplyResp, string(pbank.TotalSupply), res2)
-	assert.NoError(t.T(), err)
-
-	req2 := &banktypes.QueryTotalSupplyRequest{
-		Pagination: &pagenation,
-	}
-	cosmosRes2, err := client.TotalSupply(ctx, req2)
-	assert.NoError(t.T(), err)
-
-	assert.Equal(t.T(), cosmosRes2.Supply[0].Amount.BigInt(), totalSupplyResp.TotalSupply[0].Amount)
-	assert.Equal(t.T(), cosmosRes2.Supply[0].Denom, totalSupplyResp.TotalSupply[0].Denom)
-}
-
-func (t *EVMIntegrationTestSuite) Test07_SendWithPrecompiledBank() {
-	// wallet1 balance with precompiled contract
-	balance1Abi, err := pbank.ABI.Pack(string(pbank.Balance), t.UserWallet1.EthAddress, xplatypes.DefaultDenom)
-	assert.NoError(t.T(), err)
-
-	balance1Biz, err := t.EthClient.CallContract(context.Background(), ethereum.CallMsg{
-		From:       t.UserWallet1.EthAddress,
-		To:         &pbank.Address,
-		Data:       balance1Abi,
-		Gas:        0,
-		GasPrice:   nil,
-		Value:      nil,
-		GasFeeCap:  nil,
-		GasTipCap:  nil,
-		AccessList: nil,
-	}, nil)
-	assert.NoError(t.T(), err)
-
-	balance1 := new(big.Int).SetBytes(balance1Biz)
-
-	// wallet2 balance with precompiled contract
-	balance2Abi, err := pbank.ABI.Pack(string(pbank.Balance), t.UserWallet2.EthAddress, xplatypes.DefaultDenom)
-	assert.NoError(t.T(), err)
-
-	balance2Biz, err := t.EthClient.CallContract(context.Background(), ethereum.CallMsg{
-		From:       t.UserWallet2.EthAddress,
-		To:         &pbank.Address,
-		Data:       balance2Abi,
-		Gas:        0,
-		GasPrice:   nil,
-		Value:      nil,
-		GasFeeCap:  nil,
-		GasTipCap:  nil,
-		AccessList: nil,
-	}, nil)
-	assert.NoError(t.T(), err)
-
-	balance2 := new(big.Int).SetBytes(balance2Biz)
-
-	ctx := context.Background()
-	client := banktypes.NewQueryClient(desc.GetConnectionWithContext(ctx))
-
-	// wallet1 balance with cosmos
-	reqWallet1 := &banktypes.QueryBalanceRequest{
-		Address: t.UserWallet1.CosmosWalletInfo.ByteAddress.String(),
-		Denom:   xplatypes.DefaultDenom,
-	}
-
-	cosmosBalance1, err := client.Balance(ctx, reqWallet1)
-	assert.NoError(t.T(), err)
-
-	// wallet2 balance with cosmos
-	reqWallet2 := &banktypes.QueryBalanceRequest{
-		Address: t.UserWallet2.CosmosWalletInfo.ByteAddress.String(),
-		Denom:   xplatypes.DefaultDenom,
-	}
-
-	cosmosBalance2, err := client.Balance(ctx, reqWallet2)
-	assert.NoError(t.T(), err)
-
-	// compare the results
-	assert.Equal(t.T(), cosmosBalance1.Balance.Amount.BigInt(), balance1)
-	assert.Equal(t.T(), cosmosBalance2.Balance.Amount.BigInt(), balance2)
-
-	// send with precompiled contract
-	sendAmount := big.NewInt(1)
-	sendFund := []Coin{
-		{
-			Denom:  xplatypes.DefaultDenom,
-			Amount: sendAmount,
-		},
-	}
-	sendAbi, err := pbank.ABI.Pack(string(pbank.Send), t.UserWallet1.EthAddress, t.UserWallet2.EthAddress, sendFund)
-	assert.NoError(t.T(), err)
-
-	hash, err := t.UserWallet1.SendTx(t.EthClient, pbank.Address, big.NewInt(0), sendAbi)
-	assert.NoError(t.T(), err)
-
-	_, err = txCheckEvm(t.EthClient, hash)
-	assert.NoError(t.T(), err)
-
-	// event emission check
-	res, err := t.EthClient.TransactionReceipt(context.Background(), hash)
-	assert.NoError(t.T(), err)
-
-	sendQuery := ethereum.FilterQuery{
-		FromBlock: res.BlockNumber,
-		ToBlock:   res.BlockNumber,
-		Addresses: []ethcommon.Address{pbank.Address},
-		Topics: [][]ethcommon.Hash{
-			{pbank.ABI.Events[pbank.EventTypeSend].ID},
-		},
-	}
-
-	filteredLogs, err := t.EthClient.FilterLogs(ctx, sendQuery)
-	assert.NoError(t.T(), err)
-	for _, logs := range filteredLogs {
-		decodedData, err := pbank.ABI.Unpack(string(pbank.EventTypeSend), logs.Data)
-		assert.NoError(t.T(), err)
-
-		for _, unitUnparsedData := range decodedData {
-			unitData := unitUnparsedData.([]struct {
-				Denom  string   `json:"denom"`
-				Amount *big.Int `json:"amount"`
-			})
-			assert.Equal(t.T(), unitData[0].Denom, sendFund[0].Denom)
-			assert.Equal(t.T(), unitData[0].Amount, sendFund[0].Amount)
-		}
-	}
-
-	// wallet1 balance is smaller than before
-	currentCosmosBalance1, err := client.Balance(ctx, reqWallet1)
-	assert.NoError(t.T(), err)
-
-	assert.True(t.T(),
-		cosmosBalance1.Balance.IsGTE(*currentCosmosBalance1.Balance),
-	)
-
-	// wallet2 balance is bigger than before
-	currentCosmosBalance2, err := client.Balance(ctx, reqWallet2)
-	assert.NoError(t.T(), err)
-
-	assert.Equal(t.T(),
-		new(big.Int).Add(cosmosBalance2.Balance.Amount.BigInt(), sendAmount),
-		currentCosmosBalance2.Balance.Amount.BigInt(),
-	)
+	t.Require().Empty(query("balances", account))
+	t.Require().Empty(query("totalSupply"))
+	supply, ok := query("supplyOf", ethcommon.Address{}).(*big.Int)
+	t.Require().True(ok, "supplyOf must return a uint256")
+	t.Require().Zero(supply.Sign())
 }
 
 func (t *EVMIntegrationTestSuite) Test08_DelegationWithPrecompiledStaking() {
@@ -2445,80 +2065,6 @@ func (t *EVMIntegrationTestSuite) Test10_PrecompiledAuthContract() {
 		byteAddress := resAddressStringToByte[0].(ethcommon.Address)
 
 		assert.Equal(t.T(), t.UserWallet1.EthAddress, byteAddress)
-	})
-}
-
-func (t *EVMIntegrationTestSuite) Test11_NestedTransfer() {
-	// Prepare parameters
-	networkId, err := t.EthClient.NetworkID(context.Background())
-	assert.NoError(t.T(), err)
-
-	auth, err := t.UserWallet1.NewTransactor(context.Background(), networkId)
-	assert.NoError(t.T(), err)
-
-	auth.GasLimit = uint64(1300000)
-	auth.GasPrice, _ = new(big.Int).SetString(xplaGasPrice, 10)
-
-	strbin, err := os.ReadFile(filepath.Join(".", "misc", "nested_transfer.sol.bin"))
-	assert.NoError(t.T(), err)
-
-	binbyte, _ := hex.DecodeString(string(strbin))
-
-	parsedAbi, err := NestedTransferInterfaceMetaData.GetAbi()
-	assert.NoError(t.T(), err)
-	assert.NotNil(t.T(), parsedAbi)
-
-	// test contract deploy
-	address, tx, _, err := abibind.DeployContract(auth, *parsedAbi, binbyte, t.EthClient, t.TokenAddress, t.Cw20TokenAddress.String())
-	assert.NoError(t.T(), err)
-	fmt.Println("Tx hash: ", tx.Hash().String())
-
-	time.Sleep(time.Second*blocktime + 1)
-
-	fmt.Println("Contract address: ", address.String())
-
-	t.Run("transfer by bank", func() {
-		// Prepare parameters
-		store, err := NewNestedTransferInterface(t.TokenAddress, t.EthClient)
-		assert.NoError(t.T(), err)
-
-		amt := new(big.Int).SetInt64(1)
-
-		auth, err := t.UserWallet1.NewTransactor(context.Background(), networkId)
-		assert.NoError(t.T(), err)
-
-		auth.GasLimit = uint64(300000)
-		auth.GasPrice, _ = new(big.Int).SetString(xplaGasPrice, 10)
-
-		// try to bank transfer
-		tx, err := store.ExecuteBankTransfer(auth, t.UserWallet2.EthAddress, amt)
-		assert.NoError(t.T(), err)
-		fmt.Println("Sent as ", tx.Hash().String())
-
-		_, err = txCheckEvm(t.EthClient, tx.Hash())
-		assert.NoError(t.T(), err)
-	})
-
-	t.Run("transfer by wasm fund", func() {
-		// Prepare parameters
-		store, err := NewNestedTransferInterface(t.TokenAddress, t.EthClient)
-		assert.NoError(t.T(), err)
-
-		amt := new(big.Int).SetInt64(1)
-
-		auth, err := t.UserWallet1.NewTransactor(context.Background(), networkId)
-		assert.NoError(t.T(), err)
-
-		auth.GasLimit = uint64(300000)
-		auth.GasPrice, _ = new(big.Int).SetString(xplaGasPrice, 10)
-
-		// try to wasm execute
-		tx, err := store.ExecuteTransfer(auth, t.UserWallet2.EthAddress, amt)
-		assert.NoError(t.T(), err)
-		fmt.Println("Sent as ", tx.Hash().String())
-
-		_, err = txCheckEvm(t.EthClient, tx.Hash())
-		assert.NoError(t.T(), err)
 	})
 }
 

@@ -104,7 +104,7 @@ interface IWasm {
     /**
      * @dev Returns the native Cosmos bank balance of a Wasm contract, resolving
      * registered 20-byte aliases to the full contract address.
-     * Reverts for missing contracts, invalid denoms, or xerc20/xcw20 denoms.
+     * Reverts for missing contracts or invalid Cosmos bank denoms.
      * @param contractAddress the Wasm contract address or registered alias
      * @param denom a Cosmos bank denom, including axpla or an IBC denom
      * @return amount the balance in the denom's smallest unit, or zero if unheld

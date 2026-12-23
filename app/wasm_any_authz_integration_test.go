@@ -50,56 +50,6 @@ var (
 func TestWasmAnyGuard_R3PreseededEOAGrantRejectsMsgExec(t *testing.T) {
 	innerKey := mustIntegrationPrivateKey(t)
 
-	t.Run("unguarded control executes the inner EVM transaction", func(t *testing.T) {
-		fixture := setupWasmAnyIntegration(t, true)
-		defer fixture.close(t)
-
-		innerMsg, innerHash, executeMsg := fixture.seedR3(t, innerKey)
-		innerAddress := innerMsg.GetSender()
-		createdContract := crypto.CreateAddress(innerAddress, innerMsg.AsTransaction().Nonce())
-
-		_, err := fixture.contractKeeper.Execute(
-			fixture.ctx, fixture.wasmContract, fixture.caller, executeMsg, nil,
-		)
-		require.NoError(t, err)
-		require.Equal(t, uint64(1), fixture.app.EvmKeeper.GetNonce(fixture.ctx, innerAddress))
-		codeHash := fixture.app.EvmKeeper.GetCodeHash(fixture.ctx, createdContract)
-		require.False(t, vmtypes.IsEmptyCodeHash(codeHash.Bytes()))
-		require.NotEmpty(t, fixture.app.EvmKeeper.GetCode(fixture.ctx, codeHash))
-		require.Equal(
-			t,
-			common.BigToHash(big.NewInt(42)),
-			fixture.app.EvmKeeper.GetState(fixture.ctx, createdContract, common.Hash{}),
-		)
-
-		response := fixture.recorder.ethereumResponse(t)
-		require.Equal(t, innerHash.Hex(), response.Hash)
-		require.Empty(t, response.VmError)
-		require.NotZero(t, response.GasUsed)
-		require.Equal(t, wasmAnyTestBlockHash.Bytes(), response.BlockHash)
-		require.Len(t, response.Logs, 1)
-		require.Equal(t, createdContract.Hex(), response.Logs[0].Address)
-		require.Equal(t, []string{wasmAnyTestLogTopic.Hex()}, response.Logs[0].Topics)
-
-		receipt := fixture.receipts.recordedReceipt(t)
-		require.Equal(t, ethtypes.ReceiptStatusSuccessful, receipt.Status)
-		require.Equal(t, createdContract, receipt.ContractAddress)
-		require.Equal(t, response.GasUsed, receipt.GasUsed)
-		require.Equal(t, big.NewInt(fixture.ctx.BlockHeight()), receipt.BlockNumber)
-		require.Equal(t, uint(0), receipt.TransactionIndex)
-		require.Len(t, receipt.Logs, 1)
-		require.Equal(t, innerHash, receipt.TxHash)
-		require.Equal(t, wasmAnyTestBlockHash, receipt.BlockHash)
-		require.Equal(t, createdContract, receipt.Logs[0].Address)
-		require.Equal(t, []common.Hash{wasmAnyTestLogTopic}, receipt.Logs[0].Topics)
-		require.True(t, fixture.recorder.hasSDKEvent(innerHash))
-
-		stored, _ := fixture.app.AuthzKeeper.GetAuthorization(
-			fixture.ctx, fixture.wasmContract, sdk.AccAddress(innerAddress.Bytes()), canonicalEVMMsgTypeURL,
-		)
-		require.NotNil(t, stored)
-	})
-
 	t.Run("guarded path exposes no inner EVM surface and preserves the grant", func(t *testing.T) {
 		fixture := setupWasmAnyIntegration(t, false)
 		defer fixture.close(t)
@@ -415,16 +365,8 @@ func privateTestField(t *testing.T, target any, name string) reflect.Value {
 }
 
 type wasmAnyMessengerRecorder struct {
-	nested         wasmkeeper.Messenger
-	prepareContext func(sdk.Context) sdk.Context
-	dispatches     []wasmAnyDispatch
-}
-
-type wasmAnyDispatch struct {
-	events       []sdk.Event
-	data         [][]byte
-	msgResponses [][]*codectypes.Any
-	err          error
+	nested wasmkeeper.Messenger
+	events []sdk.Event
 }
 
 func (r *wasmAnyMessengerRecorder) DispatchMsg(
@@ -433,41 +375,19 @@ func (r *wasmAnyMessengerRecorder) DispatchMsg(
 	contractIBCPortID string,
 	msg wasmvmtypes.CosmosMsg,
 ) ([]sdk.Event, [][]byte, [][]*codectypes.Any, error) {
-	if r.prepareContext != nil {
-		ctx = r.prepareContext(ctx)
-	}
 	events, data, responses, err := r.nested.DispatchMsg(ctx, contractAddr, contractIBCPortID, msg)
-	r.dispatches = append(r.dispatches, wasmAnyDispatch{
-		events: events, data: data, msgResponses: responses, err: err,
-	})
+	r.events = append(r.events, events...)
 	return events, data, responses, err
 }
 
-func (r *wasmAnyMessengerRecorder) ethereumResponse(t *testing.T) *vmtypes.MsgEthereumTxResponse {
-	t.Helper()
-	require.Len(t, r.dispatches, 1)
-	dispatch := r.dispatches[0]
-	require.NoError(t, dispatch.err)
-	require.Len(t, dispatch.data, 1)
-
-	var authzResponse authz.MsgExecResponse
-	require.NoError(t, proto.Unmarshal(dispatch.data[0], &authzResponse))
-	require.Len(t, authzResponse.Results, 1)
-	var evmResponse vmtypes.MsgEthereumTxResponse
-	require.NoError(t, proto.Unmarshal(authzResponse.Results[0], &evmResponse))
-	return &evmResponse
-}
-
 func (r *wasmAnyMessengerRecorder) hasSDKEvent(hash common.Hash) bool {
-	for _, dispatch := range r.dispatches {
-		for _, event := range dispatch.events {
-			if event.Type != vmtypes.EventTypeEthereumTx {
-				continue
-			}
-			for _, attribute := range event.Attributes {
-				if attribute.Key == vmtypes.AttributeKeyEthereumTxHash && common.HexToHash(attribute.Value) == hash {
-					return true
-				}
+	for _, event := range r.events {
+		if event.Type != vmtypes.EventTypeEthereumTx {
+			continue
+		}
+		for _, attribute := range event.Attributes {
+			if attribute.Key == vmtypes.AttributeKeyEthereumTxHash && common.HexToHash(attribute.Value) == hash {
+				return true
 			}
 		}
 	}
@@ -476,12 +396,6 @@ func (r *wasmAnyMessengerRecorder) hasSDKEvent(hash common.Hash) bool {
 
 type wasmAnyReceiptRecorder struct {
 	receipt *ethtypes.Receipt
-}
-
-func (r *wasmAnyReceiptRecorder) recordedReceipt(t *testing.T) *ethtypes.Receipt {
-	t.Helper()
-	require.NotNil(t, r.receipt)
-	return r.receipt
 }
 
 func (r *wasmAnyReceiptRecorder) PostTxProcessing(

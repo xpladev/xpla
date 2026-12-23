@@ -2,11 +2,14 @@ package reward
 
 import (
 	"context"
+	"errors"
 
 	sdkmath "cosmossdk.io/math"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	disttypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
@@ -23,14 +26,28 @@ func BeginBlocker(ctx context.Context, k keeper.Keeper, bk types.BankKeeper, sk 
 	if params.RewardDistributeAccount == "" {
 		return nil
 	}
+	// Stored legacy parameters must be repaired explicitly before enabling
+	// distribution. Never invent an address or panic while decoding them.
+	if err := params.ValidateBasic(); err != nil {
+		return err
+	}
 
 	total := params.TotalRate()
 
-	rewardDistributeAccount := sdk.MustAccAddressFromBech32(params.RewardDistributeAccount)
+	rewardDistributeAccount, err := sdk.AccAddressFromBech32(params.RewardDistributeAccount)
+	if err != nil {
+		return err
+	}
+	cacheCtx, write := sdk.UnwrapSDKContext(ctx).CacheContext()
+	ctx = cacheCtx
+	recipient, err := dk.GetDelegatorWithdrawAddr(ctx, rewardDistributeAccount)
+	if err != nil {
+		return err
+	}
 
 	totalRewards := sdk.NewMapCoins(sdk.NewCoins())
 
-	sk.IterateDelegations(ctx, rewardDistributeAccount, func(index int64, delegation stakingtypes.DelegationI) (stop bool) {
+	iterationErr := sk.IterateDelegations(ctx, rewardDistributeAccount, func(index int64, delegation stakingtypes.DelegationI) (stop bool) {
 		valAddr, e := sk.ValidatorAddressCodec().StringToBytes(delegation.GetValidatorAddr())
 		if e != nil {
 			err = e
@@ -38,7 +55,7 @@ func BeginBlocker(ctx context.Context, k keeper.Keeper, bk types.BankKeeper, sk 
 		}
 
 		reward, e := dk.WithdrawDelegationRewards(ctx, rewardDistributeAccount, sdk.ValAddress(valAddr))
-		if e == disttypes.ErrEmptyDelegationDistInfo {
+		if errors.Is(e, disttypes.ErrEmptyDelegationDistInfo) {
 			return false
 		} else if e != nil {
 			err = e
@@ -55,6 +72,9 @@ func BeginBlocker(ctx context.Context, k keeper.Keeper, bk types.BankKeeper, sk 
 
 		return false
 	})
+	if iterationErr != nil {
+		return iterationErr
+	}
 	if err != nil {
 		return err
 	}
@@ -79,9 +99,9 @@ func BeginBlocker(ctx context.Context, k keeper.Keeper, bk types.BankKeeper, sk 
 
 	// fee pool
 	if len(feePoolRewards) > 0 {
-		err = bk.SendCoinsFromAccountToModule(ctx, rewardDistributeAccount, types.ModuleName, feePoolRewards)
+		err = bk.SendCoinsFromAccountToModule(ctx, recipient, types.ModuleName, feePoolRewards)
 		if err != nil {
-			return err
+			return distributionPaymentError(ctx, k, err)
 		}
 
 	}
@@ -105,17 +125,35 @@ func BeginBlocker(ctx context.Context, k keeper.Keeper, bk types.BankKeeper, sk 
 
 	// community
 	if len(communityPoolRewards) > 0 {
-		err = dk.FundCommunityPool(ctx, communityPoolRewards, rewardDistributeAccount)
+		err = dk.FundCommunityPool(ctx, communityPoolRewards, recipient)
 		if err != nil {
-			return err
+			return distributionPaymentError(ctx, k, err)
 		}
 	}
 
 	// reserve
 	if len(reserveRewards) > 0 && params.ReserveAccount != "" {
-		reserveAccount := sdk.MustAccAddressFromBech32(params.ReserveAccount)
-		bk.SendCoins(ctx, rewardDistributeAccount, reserveAccount, reserveRewards)
+		reserveAccount, err := sdk.AccAddressFromBech32(params.ReserveAccount)
+		if err != nil {
+			return err
+		}
+		if err := bk.SendCoins(ctx, recipient, reserveAccount, reserveRewards); err != nil {
+			return distributionPaymentError(ctx, k, err)
+		}
 	}
 
+	write()
 	return nil
+}
+
+func distributionPaymentError(ctx context.Context, k keeper.Keeper, err error) error {
+	// Known payment rejections discard the cache and defer distribution.
+	// All other errors propagate.
+	if errors.Is(err, sdkerrors.ErrInsufficientFunds) ||
+		errors.Is(err, sdkerrors.ErrUnauthorized) ||
+		errors.Is(err, banktypes.ErrSendDisabled) {
+		k.Logger(ctx).Error("reward distribution deferred after payment rejection", "error", err)
+		return nil
+	}
+	return err
 }

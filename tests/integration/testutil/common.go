@@ -16,6 +16,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	distrkeeper "github.com/cosmos/cosmos-sdk/x/distribution/keeper"
 	distrtypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
@@ -37,12 +38,10 @@ import (
 	"github.com/cosmos/ibc-go/v10/modules/core/exported"
 	ibctypes "github.com/cosmos/ibc-go/v10/modules/core/types"
 	tendermint "github.com/cosmos/ibc-go/v10/modules/light-clients/07-tendermint"
-	"github.com/ethereum/go-ethereum/common"
 	"github.com/stretchr/testify/require"
 
 	xplaApp "github.com/xpladev/xpla/app"
 	xplatypes "github.com/xpladev/xpla/types"
-	bankkeeper "github.com/xpladev/xpla/x/bank/keeper"
 	dynamicdeflationtypes "github.com/xpladev/xpla/x/dynamicdeflation/types"
 	rewardkeeper "github.com/xpladev/xpla/x/reward/keeper"
 	rewardtypes "github.com/xpladev/xpla/x/reward/types"
@@ -73,7 +72,7 @@ type TestInput struct {
 	Ctx             sdk.Context
 	Cdc             *codec.LegacyAmino
 	AccountKeeper   authkeeper.AccountKeeper
-	BankKeeper      bankkeeper.Keeper
+	BankKeeper      bankkeeper.BaseKeeper
 	RewardKeeper    rewardkeeper.Keeper
 	StakingKeeper   *stakingkeeper.Keeper
 	SlashingKeeper  slashingkeeper.Keeper
@@ -153,7 +152,7 @@ func CreateTestInput(t *testing.T) TestInput {
 	evmParams.EvmDenom = xplatypes.DefaultDenom
 	evmParams.ExtendedDenomOptions = &vmtypes.ExtendedDenomOptions{ExtendedDenom: xplatypes.DefaultDenom}
 	evmParams.ActiveStaticPrecompiles = append(evmParams.ActiveStaticPrecompiles,
-		common.HexToAddress("0x0802").Hex(), common.HexToAddress("0x1000000000000000000000000000000000000001").Hex())
+		vmtypes.ICS20PrecompileAddress, vmtypes.BankPrecompileAddress)
 	require.NoError(t, keepers.EvmKeeper.SetParams(ctx, evmParams))
 	// The app's first PreBlock initializes process-wide EVM configuration.
 	require.NoError(t, keepers.EvmKeeper.InitEvmCoinInfo(ctx))

@@ -16,7 +16,7 @@ make contracts-compile
 The generated files are written to:
 
 - `contracts/artifacts/`: Hardhat artifacts for the precompile interfaces. The
-  Python script also extracts their ABI arrays into `precompile/`.
+  Python script also refreshes checked-in runtime ABI arrays in `precompile/`.
 - `tests/solidity/suites/{precompiles,revert_cases}/artifacts/`: Hardhat test
   artifacts, including each contract's ABI and deployment bytecode.
 - `tests/solidity/suites/{basic,eip1559,exception,opcode}/build/contracts/`:

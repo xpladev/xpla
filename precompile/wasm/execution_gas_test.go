@@ -23,7 +23,6 @@ import (
 
 	"github.com/xpladev/xpla/precompile/wasm"
 	"github.com/xpladev/xpla/tests/integration/testutil"
-	xbanktypes "github.com/xpladev/xpla/x/bank/types"
 )
 
 // Control only the native action; use the real keepers, Wasm entry points,
@@ -79,9 +78,6 @@ func TestWasmEntryPointGasSettlement(t *testing.T) {
 				actionCtx = sdk.UnwrapSDKContext(goCtx)
 				calls++
 				require.Equal(t, sdk.AccAddress(sender.Bytes()).String(), msg.Sender)
-				sharedDB, found := xbanktypes.EVMStateDBFromContext(actionCtx)
-				require.True(t, found, "the production entry point must inject the StateDB")
-				require.Same(t, db, sharedDB)
 				actionCtx.KVStore(key).Set([]byte("gas-settlement"), []byte("written"))
 				actionCtx.EventManager().EmitEvent(sdk.NewEvent("native_action"))
 				actionCtx.GasMeter().ConsumeGas(100, "native work")
@@ -235,9 +231,6 @@ func newWasmOutOfGasFixture(t *testing.T, caught bool) *wasmOutOfGasFixture {
 	triggerOutOfGas := func(goCtx context.Context) {
 		fixture.actionCtx = sdk.UnwrapSDKContext(goCtx)
 		fixture.calls++
-		sharedDB, found := xbanktypes.EVMStateDBFromContext(fixture.actionCtx)
-		require.True(t, found)
-		require.Same(t, db, sharedDB)
 		require.Equal(t, fixture.nativeGas, fixture.actionCtx.GasMeter().Limit(),
 			"each EVM child frame must receive a fresh SDK gas meter")
 
